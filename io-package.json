@@ -1,0 +1,126 @@
+{
+  "common": {
+    "name": "google-drive",
+    "version": "0.0.1",
+    "news": {
+      "0.0.1": {
+        "en": "Initial release: list, search, getInfo, download, export and upload files in Google Drive with a service account",
+        "de": "Erste Version: Dateien in Google Drive mit einem Dienstkonto auflisten, suchen, abfragen, herunterladen, exportieren und hochladen",
+        "ru": "Первый выпуск: список, поиск, сведения, загрузка, экспорт и выгрузка файлов в Google Drive через сервисный аккаунт",
+        "pt": "Primeira versão: listar, pesquisar, consultar, baixar, exportar e enviar arquivos no Google Drive com uma conta de serviço",
+        "nl": "Eerste versie: bestanden in Google Drive weergeven, zoeken, opvragen, downloaden, exporteren en uploaden met een serviceaccount",
+        "fr": "Première version : lister, rechercher, consulter, télécharger, exporter et envoyer des fichiers dans Google Drive avec un compte de service",
+        "it": "Prima versione: elencare, cercare, consultare, scaricare, esportare e caricare file in Google Drive con un account di servizio",
+        "es": "Primera versión: listar, buscar, consultar, descargar, exportar y subir archivos en Google Drive con una cuenta de servicio",
+        "pl": "Pierwsza wersja: wyświetlanie, wyszukiwanie, informacje, pobieranie, eksport i przesyłanie plików w Google Drive za pomocą konta usługi",
+        "uk": "Перший випуск: перелік, пошук, відомості, завантаження, експорт і вивантаження файлів у Google Drive через сервісний обліковий запис",
+        "zh-cn": "首个版本：使用服务帐号在 Google Drive 中列出、搜索、查看、下载、导出和上传文件"
+      }
+    },
+    "titleLang": {
+      "en": "Google Drive",
+      "de": "Google Drive",
+      "ru": "Google Drive",
+      "pt": "Google Drive",
+      "nl": "Google Drive",
+      "fr": "Google Drive",
+      "it": "Google Drive",
+      "es": "Google Drive",
+      "pl": "Google Drive",
+      "uk": "Google Drive",
+      "zh-cn": "Google Drive"
+    },
+    "desc": {
+      "en": "Manage files in Google Drive: list, search, download, export and upload",
+      "de": "Dateien in Google Drive verwalten: auflisten, suchen, herunterladen, exportieren und hochladen",
+      "ru": "Управление файлами в Google Drive: список, поиск, загрузка, экспорт и выгрузка",
+      "pt": "Gerenciar arquivos no Google Drive: listar, pesquisar, baixar, exportar e enviar",
+      "nl": "Bestanden in Google Drive beheren: weergeven, zoeken, downloaden, exporteren en uploaden",
+      "fr": "Gérer les fichiers dans Google Drive : lister, rechercher, télécharger, exporter et envoyer",
+      "it": "Gestire i file in Google Drive: elencare, cercare, scaricare, esportare e caricare",
+      "es": "Gestionar archivos en Google Drive: listar, buscar, descargar, exportar y subir",
+      "pl": "Zarządzanie plikami w Google Drive: wyświetlanie, wyszukiwanie, pobieranie, eksport i przesyłanie",
+      "uk": "Керування файлами в Google Drive: перелік, пошук, завантаження, експорт і вивантаження",
+      "zh-cn": "管理 Google Drive 中的文件：列出、搜索、下载、导出和上传"
+    },
+    "authors": [
+      "Thomas Pohl <post@thomaspohl.net>"
+    ],
+    "keywords": [
+      "google",
+      "drive",
+      "files"
+    ],
+    "licenseInformation": {
+      "license": "Apache-2.0",
+      "type": "free"
+    },
+    "platform": "Javascript/Node.js",
+    "icon": "google-drive.png",
+    "enabled": true,
+    "extIcon": "https://raw.githubusercontent.com/ThomasPohl/ioBroker.google-drive/main/admin/google-drive.png",
+    "readme": "https://github.com/ThomasPohl/ioBroker.google-drive/blob/main/README.md",
+    "loglevel": "info",
+    "mode": "daemon",
+    "type": "storage",
+    "compact": true,
+    "connectionType": "cloud",
+    "dataSource": "push",
+    "messagebox": true,
+    "supportedMessages": {
+      "help": true
+    },
+    "tier": 2,
+    "adminUI": {
+      "config": "json"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.6.20"
+      }
+    ]
+  },
+  "native": {
+    "serviceAccountEmail": "",
+    "privateKey": "",
+    "readOnly": false,
+    "folders": []
+  },
+  "protectedNative": [
+    "privateKey"
+  ],
+  "encryptedNative": [
+    "privateKey"
+  ],
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Connection to Google server",
+          "de": "Verbindung mit Google Server",
+          "ru": "Подключен к серверу Google",
+          "pt": "Conectado ao servidor Google",
+          "nl": "Verbinding met Google server",
+          "fr": "Connecté au serveur Google",
+          "it": "Collegato al server Google",
+          "es": "Conectado al servidor Google",
+          "pl": "Łączy się z serwerem Google"
+        },
+        "type": "boolean",
+        "role": "indicator.connected",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ]
+}

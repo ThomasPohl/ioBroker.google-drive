@@ -1,0 +1,119 @@
+{
+    "i18n": true,
+    "type": "tabs",
+    "tabsStyle": {
+        "width": "calc(100% - 100px)"
+    },
+    "items": {
+        "_options": {
+            "type": "panel",
+            "label": "Main settings",
+            "items": {
+                "serviceAccountEmail": {
+                    "newLine": true,
+                    "type": "text",
+                    "label": "serviceAccountEmail",
+                    "help": "serviceAccountEmailHelp",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 8,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "privateKey": {
+                    "newLine": true,
+                    "type": "text",
+                    "label": "privateKey",
+                    "minRows": 20,
+                    "help": "privateKeyHelp",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 8,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "readOnly": {
+                    "newLine": true,
+                    "type": "checkbox",
+                    "label": "readOnly",
+                    "help": "readOnlyHelp",
+                    "default": false,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 8,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "storageHint": {
+                    "newLine": true,
+                    "type": "staticText",
+                    "text": "storageHint",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 8,
+                    "lg": 8,
+                    "xl": 8
+                }
+            }
+        },
+        "_folders": {
+            "type": "panel",
+            "label": "Folders",
+            "items": {
+                "foldersErr1": {
+                    "type": "staticText",
+                    "text": "foldersErr1",
+                    "newLine": true,
+                    "hidden": "let n=0; for(let ii=0; data.folders && ii<data.folders.length; ii++){ if (data.folders[ii].isDefault) { n++; }}; return n<=1;",
+                    "style": {
+                        "color": "red"
+                    },
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "folders": {
+                    "type": "table",
+                    "newLine": true,
+                    "label": "Folders",
+                    "help": "foldersHelp",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "items": [
+                        {
+                            "type": "checkbox",
+                            "attr": "isDefault",
+                            "width": "10%",
+                            "title": "defaultFolder",
+                            "tooltip": "defaultFolderHelp",
+                            "default": false,
+                            "validator": "let n=0; for(let ii=0; globalData.folders && ii<globalData.folders.length; ii++){ if (globalData.folders[ii].isDefault) { n++; }}; return n<=1;",
+                            "validatorNoSaveOnError": true
+                        },
+                        {
+                            "type": "text",
+                            "attr": "alias",
+                            "width": "40%",
+                            "title": "folderAlias",
+                            "tooltip": "folderAliasHelp",
+                            "default": ""
+                        },
+                        {
+                            "type": "text",
+                            "attr": "folderId",
+                            "width": "50%",
+                            "title": "folderId",
+                            "tooltip": "folderIdHelp",
+                            "default": ""
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

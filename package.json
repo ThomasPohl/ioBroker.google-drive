@@ -1,0 +1,92 @@
+{
+  "name": "iobroker.google-drive",
+  "version": "0.0.1",
+  "description": "ioBroker adapter to manage files in Google Drive",
+  "author": {
+    "name": "Thomas Pohl",
+    "email": "post@thomaspohl.net"
+  },
+  "homepage": "https://github.com/ThomasPohl/ioBroker.google-drive",
+  "license": "Apache-2.0",
+  "keywords": [
+    "google",
+    "drive",
+    "google drive",
+    "files",
+    "ioBroker"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThomasPohl/ioBroker.google-drive.git"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.4.3",
+    "googleapis": "^190.0.0"
+  },
+  "devDependencies": {
+    "@alcalzone/release-script": "^5.2.1",
+    "@alcalzone/release-script-plugin-iobroker": "^5.2.0",
+    "@alcalzone/release-script-plugin-license": "^5.2.2",
+    "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
+    "@iobroker/adapter-dev": "^1.5.0",
+    "@iobroker/eslint-config": "^2.3.4",
+    "@iobroker/testing": "^6.3.4",
+    "@tsconfig/node22": "^22.0.7",
+    "@types/node": "^22.20.7",
+    "nyc": "^18.0.0",
+    "rimraf": "^6.1.4",
+    "source-map-support": "^0.5.21",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3"
+  },
+  "main": "build/main.js",
+  "files": [
+    "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
+    "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
+    "build/",
+    "www/",
+    "io-package.json",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prebuild": "rimraf build",
+    "build": "build-adapter ts",
+    "watch": "build-adapter ts --watch",
+    "prebuild:ts": "rimraf build",
+    "build:ts": "build-adapter ts",
+    "watch:ts": "build-adapter ts --watch",
+    "test:package": "mocha test/package --exit",
+    "test:unit": "mocha --config test/mocharc.custom.json \"test/unit/**/*.test.ts\" --exit",
+    "test:integration": "mocha test/integration --exit",
+    "test": "npm run test:unit && npm run test:package",
+    "coverage": "nyc npm test",
+    "check": "tsc --noEmit",
+    "lint": "eslint -c eslint.config.mjs .",
+    "translate": "translate-adapter",
+    "release": "release-script"
+  },
+  "bugs": {
+    "url": "https://github.com/ThomasPohl/ioBroker.google-drive/issues"
+  },
+  "readmeFilename": "README.md",
+  "nyc": {
+    "all": true,
+    "include": [
+      "src/**/*.js",
+      "src/**/*.ts",
+      "src/*.ts",
+      "build/**/*.js"
+    ],
+    "exclude": [
+      "**/*.test.js",
+      "**/test/**"
+    ],
+    "reporter": [
+      "text",
+      "html"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+    "Main settings": "主要设置",
+    "serviceAccountEmail": "服务帐号电子邮件",
+    "serviceAccountEmailHelp": "服务帐号的电子邮件地址",
+    "privateKey": "私钥",
+    "privateKeyHelp": "打开下载的密钥文件，只复制以 -----BEGIN PRIVATE KEY----- 开头的密钥",
+    "readOnly": "只读",
+    "readOnlyHelp": "使用 drive.readonly 范围，并拒绝所有会更改 Google Drive 的命令",
+    "storageHint": "服务帐号没有自己的存储空间：只能上传到共享云端硬盘（Google Workspace）中的文件夹。读取、下载和导出也适用于与服务帐号共享的个人“我的云端硬盘”文件夹。",
+    "Folders": "文件夹",
+    "foldersHelp": "命令可通过别名引用的文件夹",
+    "foldersErr1": "错误：最多只能有一个默认文件夹！",
+    "defaultFolder": "默认",
+    "defaultFolderHelp": "命令既未指定文件夹也未指定别名时使用此文件夹",
+    "folderAlias": "别名",
+    "folderAliasHelp": "文件夹的简称，例如 reports",
+    "folderId": "文件夹 ID",
+    "folderIdHelp": "Google Drive 中文件夹 URL 末尾的 ID"
+}

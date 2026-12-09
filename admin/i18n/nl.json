@@ -1,0 +1,19 @@
+{
+    "Main settings": "Hoofdinstellingen",
+    "serviceAccountEmail": "E-mail van serviceaccount",
+    "serviceAccountEmailHelp": "Het e-mailadres van het serviceaccount",
+    "privateKey": "Privésleutel",
+    "privateKeyHelp": "Open het gedownloade sleutelbestand en kopieer alleen de sleutel die begint met -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Alleen lezen",
+    "readOnlyHelp": "Gebruikt de scope drive.readonly en weigert alle opdrachten die Google Drive wijzigen",
+    "storageHint": "Een serviceaccount heeft geen eigen opslag: uploaden werkt alleen naar mappen in een gedeelde drive (Google Workspace). Lezen, downloaden en exporteren werken ook met mappen in een persoonlijke Mijn Drive die met het serviceaccount gedeeld zijn.",
+    "Folders": "Mappen",
+    "foldersHelp": "Mappen die opdrachten via een alias kunnen aanspreken",
+    "foldersErr1": "FOUT: maximaal één standaardmap toegestaan!",
+    "defaultFolder": "Standaard",
+    "defaultFolderHelp": "Deze map gebruiken als een opdracht geen map en geen alias opgeeft",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Korte naam van de map, bijv. reports",
+    "folderId": "Map-ID",
+    "folderIdHelp": "De ID aan het einde van de map-URL in Google Drive"
+}

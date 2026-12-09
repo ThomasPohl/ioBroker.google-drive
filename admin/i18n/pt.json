@@ -1,0 +1,19 @@
+{
+    "Main settings": "Configurações principais",
+    "serviceAccountEmail": "E-mail da conta de serviço",
+    "serviceAccountEmailHelp": "O endereço de e-mail da conta de serviço",
+    "privateKey": "Chave privada",
+    "privateKeyHelp": "Abra o arquivo de chave baixado e copie apenas a chave que começa com -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Somente leitura",
+    "readOnlyHelp": "Usa o escopo drive.readonly e rejeita todos os comandos que alteram o Google Drive",
+    "storageHint": "Uma conta de serviço não tem armazenamento próprio: o envio só funciona para pastas de um drive compartilhado (Google Workspace). Leitura, download e exportação também funcionam com pastas de um Meu Drive pessoal compartilhadas com a conta de serviço.",
+    "Folders": "Pastas",
+    "foldersHelp": "Pastas que os comandos podem endereçar por alias",
+    "foldersErr1": "ERRO: no máximo uma pasta padrão é permitida!",
+    "defaultFolder": "Padrão",
+    "defaultFolderHelp": "Usar esta pasta quando um comando não informar pasta nem alias",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Nome curto da pasta, ex. reports",
+    "folderId": "ID da pasta",
+    "folderIdHelp": "O ID no final do URL da pasta no Google Drive"
+}
