@@ -1,0 +1,19 @@
+{
+    "Main settings": "Impostazioni principali",
+    "serviceAccountEmail": "Email dell'account di servizio",
+    "serviceAccountEmailHelp": "L'indirizzo email dell'account di servizio",
+    "privateKey": "Chiave privata",
+    "privateKeyHelp": "Apri il file della chiave scaricato e copia solo la chiave che inizia con -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Sola lettura",
+    "readOnlyHelp": "Usa lo scope drive.readonly e rifiuta tutti i comandi che modificano Google Drive",
+    "storageHint": "Un account di servizio non ha spazio proprio: il caricamento funziona solo in cartelle di un drive condiviso (Google Workspace). Lettura, download ed esportazione funzionano anche con cartelle di un Il mio Drive personale condivise con l'account di servizio.",
+    "Folders": "Cartelle",
+    "foldersHelp": "Cartelle che i comandi possono indicare tramite alias",
+    "foldersErr1": "ERRORE: è consentita al massimo una cartella predefinita!",
+    "defaultFolder": "Predefinita",
+    "defaultFolderHelp": "Usa questa cartella quando un comando non indica né cartella né alias",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Nome breve della cartella, ad es. reports",
+    "folderId": "ID cartella",
+    "folderIdHelp": "L'ID alla fine dell'URL della cartella in Google Drive"
+}

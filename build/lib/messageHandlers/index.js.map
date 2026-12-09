@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/lib/messageHandlers/index.ts"],
+  "sourcesContent": ["export { handleList, handleSearch, handleGetInfo } from './fileHandlers';\nexport { handleDownload, handleExport, handleUpload } from './transferHandlers';\n"],
+  "mappings": ";;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA,0BAAwD;AACxD,8BAA2D;",
+  "names": []
+}

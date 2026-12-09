@@ -1,0 +1,19 @@
+{
+    "Main settings": "Configuración principal",
+    "serviceAccountEmail": "Correo de la cuenta de servicio",
+    "serviceAccountEmailHelp": "La dirección de correo de la cuenta de servicio",
+    "privateKey": "Clave privada",
+    "privateKeyHelp": "Abra el archivo de clave descargado y copie solo la clave que empieza con -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Solo lectura",
+    "readOnlyHelp": "Usa el ámbito drive.readonly y rechaza todos los comandos que modifican Google Drive",
+    "storageHint": "Una cuenta de servicio no tiene almacenamiento propio: la subida solo funciona en carpetas de una unidad compartida (Google Workspace). Leer, descargar y exportar también funcionan con carpetas de una Mi unidad personal compartidas con la cuenta de servicio.",
+    "Folders": "Carpetas",
+    "foldersHelp": "Carpetas que los comandos pueden indicar por alias",
+    "foldersErr1": "ERROR: se permite como máximo una carpeta predeterminada",
+    "defaultFolder": "Predeterminada",
+    "defaultFolderHelp": "Usar esta carpeta cuando un comando no indica carpeta ni alias",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Nombre corto de la carpeta, p. ej. reports",
+    "folderId": "ID de carpeta",
+    "folderIdHelp": "El ID al final de la URL de la carpeta en Google Drive"
+}

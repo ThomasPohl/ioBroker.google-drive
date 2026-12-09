@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/lib/commandRegistry.ts"],
+  "sourcesContent": ["import { handleDownload, handleExport, handleGetInfo, handleList, handleSearch, handleUpload } from './messageHandlers';\n\n/**\n * All sendTo commands except help. write = the command changes Google Drive; such commands are rejected in read-only\n * mode.\n */\nexport const COMMAND_REGISTRY = {\n    list: { handler: handleList, logMessage: 'list folder', write: false },\n    search: { handler: handleSearch, logMessage: 'search files', write: false },\n    getInfo: { handler: handleGetInfo, logMessage: 'get file info', write: false },\n    download: { handler: handleDownload, logMessage: 'download file', write: false },\n    export: { handler: handleExport, logMessage: 'export file', write: false },\n    upload: { handler: handleUpload, logMessage: 'upload file', write: true },\n} as const;\n\nexport type CommandName = keyof typeof COMMAND_REGISTRY;\n"],
+  "mappings": ";;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA,6BAAoG;AAM7F,MAAM,mBAAmB;AAAA,EAC5B,MAAM,EAAE,SAAS,mCAAY,YAAY,eAAe,OAAO,MAAM;AAAA,EACrE,QAAQ,EAAE,SAAS,qCAAc,YAAY,gBAAgB,OAAO,MAAM;AAAA,EAC1E,SAAS,EAAE,SAAS,sCAAe,YAAY,iBAAiB,OAAO,MAAM;AAAA,EAC7E,UAAU,EAAE,SAAS,uCAAgB,YAAY,iBAAiB,OAAO,MAAM;AAAA,EAC/E,QAAQ,EAAE,SAAS,qCAAc,YAAY,eAAe,OAAO,MAAM;AAAA,EACzE,QAAQ,EAAE,SAAS,qCAAc,YAAY,eAAe,OAAO,KAAK;AAC5E;",
+  "names": []
+}

@@ -1,0 +1,19 @@
+{
+    "Main settings": "Main settings",
+    "serviceAccountEmail": "Service account email",
+    "serviceAccountEmailHelp": "The email address of the service account",
+    "privateKey": "Private key",
+    "privateKeyHelp": "Open the downloaded key file and copy only the key starting with -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Read only",
+    "readOnlyHelp": "Uses the drive.readonly scope and rejects all commands that change Google Drive",
+    "storageHint": "A service account has no storage of its own: upload only works into folders on a shared drive (Google Workspace). Reading, download and export also work with folders in a personal My Drive that are shared with the service account.",
+    "Folders": "Folders",
+    "foldersHelp": "Folders that commands can address by alias",
+    "foldersErr1": "ERROR: At most one default folder allowed!",
+    "defaultFolder": "Default",
+    "defaultFolderHelp": "Use this folder when a command has no folder and no alias",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Short name of the folder, e.g. reports",
+    "folderId": "Folder ID",
+    "folderIdHelp": "The ID at the end of the folder URL in Google Drive"
+}

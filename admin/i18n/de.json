@@ -1,0 +1,19 @@
+{
+    "Main settings": "Haupteinstellungen",
+    "serviceAccountEmail": "E-Mail-Adresse des Dienstkontos",
+    "serviceAccountEmailHelp": "Die E-Mail-Adresse des Dienstkontos",
+    "privateKey": "Privater Schlüssel",
+    "privateKeyHelp": "Öffnen Sie die heruntergeladene Schlüsseldatei und kopieren Sie nur den Schlüssel, der mit -----BEGIN PRIVATE KEY----- beginnt",
+    "readOnly": "Nur lesen",
+    "readOnlyHelp": "Nutzt den Scope drive.readonly und lehnt alle Befehle ab, die Google Drive ändern",
+    "storageHint": "Ein Dienstkonto hat keinen eigenen Speicher: Hochladen funktioniert nur in Ordner einer geteilten Ablage (Google Workspace). Lesen, Herunterladen und Exportieren funktionieren auch mit Ordnern in einer persönlichen „Meine Ablage“, die mit dem Dienstkonto geteilt sind.",
+    "Folders": "Ordner",
+    "foldersHelp": "Ordner, die Befehle über ihren Alias ansprechen können",
+    "foldersErr1": "FEHLER: Höchstens ein Standardordner erlaubt!",
+    "defaultFolder": "Standard",
+    "defaultFolderHelp": "Diesen Ordner verwenden, wenn ein Befehl weder Ordner noch Alias angibt",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Kurzname des Ordners, z. B. berichte",
+    "folderId": "Ordner-ID",
+    "folderIdHelp": "Die ID am Ende der Ordner-URL in Google Drive"
+}

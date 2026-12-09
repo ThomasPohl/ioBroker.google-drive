@@ -1,0 +1,19 @@
+{
+    "Main settings": "Ustawienia główne",
+    "serviceAccountEmail": "E-mail konta usługi",
+    "serviceAccountEmailHelp": "Adres e-mail konta usługi",
+    "privateKey": "Klucz prywatny",
+    "privateKeyHelp": "Otwórz pobrany plik klucza i skopiuj tylko klucz zaczynający się od -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Tylko odczyt",
+    "readOnlyHelp": "Używa zakresu drive.readonly i odrzuca wszystkie polecenia zmieniające Google Drive",
+    "storageHint": "Konto usługi nie ma własnej przestrzeni: przesyłanie działa tylko do folderów dysku współdzielonego (Google Workspace). Odczyt, pobieranie i eksport działają też z folderami prywatnego Mojego dysku udostępnionymi kontu usługi.",
+    "Folders": "Foldery",
+    "foldersHelp": "Foldery, do których polecenia mogą odwoływać się przez alias",
+    "foldersErr1": "BŁĄD: dozwolony jest najwyżej jeden folder domyślny!",
+    "defaultFolder": "Domyślny",
+    "defaultFolderHelp": "Używaj tego folderu, gdy polecenie nie podaje folderu ani aliasu",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Krótka nazwa folderu, np. reports",
+    "folderId": "ID folderu",
+    "folderIdHelp": "ID na końcu adresu URL folderu w Google Drive"
+}

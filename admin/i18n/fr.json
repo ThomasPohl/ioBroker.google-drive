@@ -1,0 +1,19 @@
+{
+    "Main settings": "Paramètres principaux",
+    "serviceAccountEmail": "E-mail du compte de service",
+    "serviceAccountEmailHelp": "L'adresse e-mail du compte de service",
+    "privateKey": "Clé privée",
+    "privateKeyHelp": "Ouvrez le fichier de clé téléchargé et copiez uniquement la clé commençant par -----BEGIN PRIVATE KEY-----",
+    "readOnly": "Lecture seule",
+    "readOnlyHelp": "Utilise le scope drive.readonly et refuse toutes les commandes qui modifient Google Drive",
+    "storageHint": "Un compte de service n'a pas de stockage propre : l'envoi ne fonctionne que vers des dossiers d'un drive partagé (Google Workspace). La lecture, le téléchargement et l'export fonctionnent aussi avec des dossiers d'un Mon Drive personnel partagés avec le compte de service.",
+    "Folders": "Dossiers",
+    "foldersHelp": "Dossiers que les commandes peuvent désigner par un alias",
+    "foldersErr1": "ERREUR : au plus un dossier par défaut est autorisé !",
+    "defaultFolder": "Par défaut",
+    "defaultFolderHelp": "Utiliser ce dossier quand une commande n'indique ni dossier ni alias",
+    "folderAlias": "Alias",
+    "folderAliasHelp": "Nom court du dossier, par ex. reports",
+    "folderId": "ID du dossier",
+    "folderIdHelp": "L'ID à la fin de l'URL du dossier dans Google Drive"
+}
