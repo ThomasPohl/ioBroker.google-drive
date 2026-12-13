@@ -35,8 +35,12 @@ var utils = __toESM(require("@iobroker/adapter-core"));
 var import_drive = require("./lib/drive");
 var import_commandRegistry = require("./lib/commandRegistry");
 var import_help = require("./lib/help");
+var import_folderWatcher = require("./lib/folderWatcher");
 class GoogleDrive extends utils.Adapter {
   drive;
+  watcher;
+  pollTimer;
+  unloaded = false;
   /**
    * Creates an instance of the adapter class.
    *
@@ -50,14 +54,28 @@ class GoogleDrive extends utils.Adapter {
     this.on("ready", this.onReady.bind(this));
     this.on("message", this.onMessage.bind(this));
     this.on("unload", this.onUnload.bind(this));
-    this.drive = new import_drive.DriveUtils(this.config, this.log);
+    this.drive = new import_drive.DriveUtils(this.config, this.log, this.fileStorage());
+  }
+  /** Access to the ioBroker file storage for storage "iobroker" of download, export and upload. */
+  fileStorage() {
+    return {
+      writeFile: async (metaId, filePath, data) => {
+        await this.writeFileAsync(metaId, filePath, data);
+      },
+      readFile: async (metaId, filePath) => {
+        const res = await this.readFileAsync(metaId, filePath);
+        return Buffer.isBuffer(res.file) ? res.file : Buffer.from(res.file);
+      }
+    };
   }
   /**
    * Is called when databases are connected and adapter received configuration.
    */
   async onReady() {
-    this.drive = new import_drive.DriveUtils(this.config, this.log);
+    this.drive = new import_drive.DriveUtils(this.config, this.log, this.fileStorage());
     await this.setState("info.connection", false, true);
+    const targets = (0, import_folderWatcher.buildWatchTargets)(this.config, this.log);
+    await this.syncWatchObjects(targets);
     if (!this.config.privateKey || !this.config.serviceAccountEmail) {
       this.log.warn("Google-drive adapter not configured: service account email and private key are required");
       return;
@@ -70,6 +88,92 @@ class GoogleDrive extends utils.Adapter {
       );
     } catch (error) {
       this.log.error(error.message);
+      return;
+    }
+    if (targets.length > 0) {
+      this.watcher = new import_folderWatcher.FolderWatcher(
+        this.drive,
+        this.log,
+        targets,
+        (id, value) => this.setState(id, value, true)
+      );
+      const interval = (0, import_folderWatcher.pollIntervalMs)(this.config.pollInterval);
+      this.log.info(`Watching ${targets.length} folder(s) every ${interval / 6e4} minute(s)`);
+      await this.pollFolders(interval);
+    }
+  }
+  /**
+   * Polls the watched folders and schedules the next poll after this one has finished.
+   *
+   * @param interval poll interval in milliseconds
+   */
+  async pollFolders(interval) {
+    var _a;
+    await ((_a = this.watcher) == null ? void 0 : _a.poll());
+    if (this.unloaded) {
+      return;
+    }
+    this.pollTimer = this.setTimeout(() => void this.pollFolders(interval), interval);
+  }
+  /**
+   * Creates the channel and states folders.<key>.* for every watched folder and deletes those of folders that are
+   * no longer watched.
+   *
+   * @param targets watched folders
+   */
+  async syncWatchObjects(targets) {
+    for (const target of targets) {
+      const prefix = `folders.${target.key}`;
+      await this.extendObject(prefix, {
+        type: "channel",
+        common: { name: target.alias || target.folderId },
+        native: { folderId: target.folderId }
+      });
+      await this.extendObject(`${prefix}.fileCount`, {
+        type: "state",
+        common: {
+          name: "Number of files and folders in the folder",
+          type: "number",
+          role: "value",
+          read: true,
+          write: false
+        },
+        native: {}
+      });
+      await this.extendObject(`${prefix}.lastChange`, {
+        type: "state",
+        common: {
+          name: "Time of the last detected change in the folder",
+          type: "number",
+          role: "date",
+          read: true,
+          write: false
+        },
+        native: {}
+      });
+      await this.extendObject(`${prefix}.newFiles`, {
+        type: "state",
+        common: {
+          name: "Files added at the last detected change (JSON array of file objects)",
+          type: "string",
+          role: "json",
+          read: true,
+          write: false,
+          def: "[]"
+        },
+        native: {}
+      });
+    }
+    const keep = new Set(targets.map((t) => `${this.namespace}.folders.${t.key}`));
+    const objects = await this.getAdapterObjectsAsync();
+    for (const id of Object.keys(objects)) {
+      if (!id.startsWith(`${this.namespace}.folders.`)) {
+        continue;
+      }
+      const channel = id.split(".").slice(0, 4).join(".");
+      if (!keep.has(channel)) {
+        await this.delObjectAsync(id);
+      }
     }
   }
   /**
@@ -78,7 +182,12 @@ class GoogleDrive extends utils.Adapter {
    * @param callback Callback so the adapter can shut down
    */
   onUnload(callback) {
+    this.unloaded = true;
     try {
+      if (this.pollTimer) {
+        this.clearTimeout(this.pollTimer);
+        this.pollTimer = void 0;
+      }
       callback();
     } catch (e) {
       this.log.error(`Error during unload: ${JSON.stringify(e)}`);

@@ -15,5 +15,9 @@
     "folderAlias": "Alias",
     "folderAliasHelp": "Korte naam van de map, bijv. reports",
     "folderId": "Map-ID",
-    "folderIdHelp": "De ID aan het einde van de map-URL in Google Drive"
+    "folderIdHelp": "De ID aan het einde van de map-URL in Google Drive",
+    "watchFolder": "Bewaken",
+    "watchFolderHelp": "De map regelmatig controleren en de states folders.<alias>.* (fileCount, lastChange, newFiles) bijwerken",
+    "pollInterval": "Pollinginterval (minuten)",
+    "pollIntervalHelp": "Hoe vaak bewaakte mappen op wijzigingen worden gecontroleerd, minimaal 1 minuut"
 }

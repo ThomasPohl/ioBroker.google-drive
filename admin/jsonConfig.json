@@ -98,7 +98,7 @@
                         {
                             "type": "text",
                             "attr": "alias",
-                            "width": "40%",
+                            "width": "30%",
                             "title": "folderAlias",
                             "tooltip": "folderAliasHelp",
                             "default": ""
@@ -110,8 +110,30 @@
                             "title": "folderId",
                             "tooltip": "folderIdHelp",
                             "default": ""
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "watch",
+                            "width": "10%",
+                            "title": "watchFolder",
+                            "tooltip": "watchFolderHelp",
+                            "default": false
                         }
                     ]
+                },
+                "pollInterval": {
+                    "newLine": true,
+                    "type": "number",
+                    "label": "pollInterval",
+                    "help": "pollIntervalHelp",
+                    "min": 1,
+                    "max": 1440,
+                    "default": 5,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3
                 }
             }
         }

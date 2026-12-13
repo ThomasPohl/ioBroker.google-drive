@@ -15,5 +15,9 @@
     "folderAlias": "Alias",
     "folderAliasHelp": "Nome curto da pasta, ex. reports",
     "folderId": "ID da pasta",
-    "folderIdHelp": "O ID no final do URL da pasta no Google Drive"
+    "folderIdHelp": "O ID no final do URL da pasta no Google Drive",
+    "watchFolder": "Monitorar",
+    "watchFolderHelp": "Verificar a pasta periodicamente e atualizar os estados folders.<alias>.* (fileCount, lastChange, newFiles)",
+    "pollInterval": "Intervalo de consulta (minutos)",
+    "pollIntervalHelp": "Com que frequência as pastas monitoradas são verificadas, no mínimo 1 minuto"
 }

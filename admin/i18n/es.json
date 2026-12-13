@@ -15,5 +15,9 @@
     "folderAlias": "Alias",
     "folderAliasHelp": "Nombre corto de la carpeta, p. ej. reports",
     "folderId": "ID de carpeta",
-    "folderIdHelp": "El ID al final de la URL de la carpeta en Google Drive"
+    "folderIdHelp": "El ID al final de la URL de la carpeta en Google Drive",
+    "watchFolder": "Supervisar",
+    "watchFolderHelp": "Consultar la carpeta periódicamente y actualizar los estados folders.<alias>.* (fileCount, lastChange, newFiles)",
+    "pollInterval": "Intervalo de consulta (minutos)",
+    "pollIntervalHelp": "Cada cuánto se comprueban las carpetas supervisadas, al menos 1 minuto"
 }

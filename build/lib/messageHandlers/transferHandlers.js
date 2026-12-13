@@ -30,11 +30,28 @@ var transferHandlers_exports = {};
 __export(transferHandlers_exports, {
   handleDownload: () => handleDownload,
   handleExport: () => handleExport,
-  handleUpload: () => handleUpload
+  handleUpload: () => handleUpload,
+  parseStorage: () => parseStorage
 });
 module.exports = __toCommonJS(transferHandlers_exports);
 var import_node_fs = __toESM(require("node:fs"));
+var import_drive = require("../drive");
 var import_validation = require("../validation");
+function parseStorage(value) {
+  if (value === void 0 || value === null || value === "") {
+    return "host";
+  }
+  const storage = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!import_drive.STORAGE_KINDS.includes(storage)) {
+    throw new Error(`Invalid parameter storage: ${JSON.stringify(value)}. Supported: ${import_drive.STORAGE_KINDS.join(", ")}`);
+  }
+  return storage;
+}
+function rejectWith(log, error) {
+  const err = error instanceof Error ? error : new Error(String(error));
+  log.error(err.message);
+  return Promise.reject(err);
+}
 function handleDownload(drive, log, message) {
   var _a;
   const data = (_a = message.message) != null ? _a : {};
@@ -42,7 +59,13 @@ function handleDownload(drive, log, message) {
     log.error("Missing parameters for download: 'fileId', 'target'");
     return Promise.reject(new Error("Missing parameters for download"));
   }
-  return drive.download(String(data.fileId), String(data.target));
+  let storage;
+  try {
+    storage = parseStorage(data.storage);
+  } catch (error) {
+    return rejectWith(log, error);
+  }
+  return drive.download(String(data.fileId), String(data.target), storage);
 }
 function handleExport(drive, log, message) {
   var _a;
@@ -51,7 +74,13 @@ function handleExport(drive, log, message) {
     log.error("Missing parameters for export: 'fileId', 'format', 'target'");
     return Promise.reject(new Error("Missing parameters for export"));
   }
-  return drive.exportFile(String(data.fileId), String(data.format), String(data.target));
+  let storage;
+  try {
+    storage = parseStorage(data.storage);
+  } catch (error) {
+    return rejectWith(log, error);
+  }
+  return drive.exportFile(String(data.fileId), String(data.format), String(data.target), storage);
 }
 function handleUpload(drive, log, message) {
   var _a, _b, _c;
@@ -61,28 +90,38 @@ function handleUpload(drive, log, message) {
     log.error("Missing parameter for upload: 'source'");
     return Promise.reject(new Error("Missing parameters for upload"));
   }
-  let isFile = false;
+  let storage;
   try {
-    isFile = import_node_fs.default.statSync(source).isFile();
-  } catch {
-    isFile = false;
+    storage = parseStorage(data.storage);
+  } catch (error) {
+    return rejectWith(log, error);
   }
-  if (!isFile) {
-    log.error(`Source file for upload not found or not a regular file: ${source}`);
-    return Promise.reject(new Error(`Source file for upload not found: ${source}`));
+  if (storage === "host") {
+    let isFile = false;
+    try {
+      isFile = import_node_fs.default.statSync(source).isFile();
+    } catch {
+      isFile = false;
+    }
+    if (!isFile) {
+      log.error(`Source file for upload not found or not a regular file: ${source}`);
+      return Promise.reject(new Error(`Source file for upload not found: ${source}`));
+    }
   }
   return drive.upload(String(source), {
     name: (_b = (0, import_validation.preferValue)(data.name, data.target)) != null ? _b : void 0,
     folder: (_c = (0, import_validation.preferValue)(data.folder, data.parentFolder)) != null ? _c : void 0,
     alias: data.alias,
     mimeType: data.mimeType,
-    overwrite: data.overwrite === true
+    overwrite: data.overwrite === true,
+    storage
   });
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   handleDownload,
   handleExport,
-  handleUpload
+  handleUpload,
+  parseStorage
 });
 //# sourceMappingURL=transferHandlers.js.map
