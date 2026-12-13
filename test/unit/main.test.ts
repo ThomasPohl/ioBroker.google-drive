@@ -18,6 +18,12 @@ describe('GoogleDrive adapter', () => {
         instance.sendTo = sinon.stub();
         instance.name = 'google-drive';
         instance.instance = 0;
+        instance.namespace = 'google-drive.0';
+        instance.extendObject = sinon.stub().resolves();
+        instance.getAdapterObjectsAsync = sinon.stub().resolves({});
+        instance.delObjectAsync = sinon.stub().resolves();
+        instance.setTimeout = sinon.stub().returns({ timer: 1 });
+        instance.clearTimeout = sinon.stub();
         return instance;
     }
 
@@ -118,5 +124,62 @@ describe('GoogleDrive adapter', () => {
         const callback = sinon.spy();
         instance.onUnload(callback);
         expect(callback.calledOnce).to.be.true;
+    });
+
+    it('rejects every write command in read-only mode', () => {
+        const instance = createInstance({ readOnly: true }, {});
+        for (const command of ['createFolder', 'rename', 'move', 'copy', 'trash']) {
+            instance.onMessage({ command, message: { fileId: 'f', name: 'n' }, from: 'js', callback: { id: 1 } });
+            expect(instance.sendTo.lastCall.args[2]).to.deep.equal({
+                error: `${command} is not allowed: the instance is set to read only`,
+            });
+        }
+    });
+
+    describe('folder watch', () => {
+        const watchConfig = {
+            pollInterval: 2,
+            folders: [
+                { alias: 'scans', folderId: 'folderScans', watch: true },
+                { alias: 'reports', folderId: 'folderReports' },
+            ],
+        };
+
+        it('creates the states of watched folders and deletes those of folders no longer watched', async () => {
+            const instance = createInstance(watchConfig);
+            instance.getAdapterObjectsAsync.resolves({
+                'google-drive.0.info.connection': {},
+                'google-drive.0.folders.scans': {},
+                'google-drive.0.folders.scans.fileCount': {},
+                'google-drive.0.folders.old': {},
+                'google-drive.0.folders.old.fileCount': {},
+            });
+            sinon.stub(DriveUtils.prototype, 'checkConnection').rejects(new Error('offline'));
+            await instance.onReady();
+            const created = instance.extendObject.getCalls().map((c: any) => c.args[0]);
+            expect(created).to.deep.equal([
+                'folders.scans',
+                'folders.scans.fileCount',
+                'folders.scans.lastChange',
+                'folders.scans.newFiles',
+            ]);
+            expect(instance.extendObject.firstCall.args[1].native).to.deep.equal({ folderId: 'folderScans' });
+            const deleted = instance.delObjectAsync.getCalls().map((c: any) => c.args[0]);
+            expect(deleted).to.deep.equal(['google-drive.0.folders.old', 'google-drive.0.folders.old.fileCount']);
+            // no connection: no polling
+            expect(instance.setTimeout.called).to.be.false;
+        });
+
+        it('polls after a successful connection and schedules the next poll', async () => {
+            const instance = createInstance(watchConfig);
+            sinon.stub(DriveUtils.prototype, 'checkConnection').resolves('sa');
+            sinon.stub(DriveUtils.prototype, 'getStartPageToken').resolves('1');
+            sinon.stub(DriveUtils.prototype, 'listAll').resolves([{ id: 'a' } as any, { id: 'b' } as any]);
+            await instance.onReady();
+            expect(instance.setState.calledWith('folders.scans.fileCount', 2, true)).to.be.true;
+            expect(instance.setTimeout.firstCall.args[1]).to.equal(120_000);
+            instance.onUnload(() => undefined);
+            expect(instance.clearTimeout.calledOnce).to.be.true;
+        });
     });
 });

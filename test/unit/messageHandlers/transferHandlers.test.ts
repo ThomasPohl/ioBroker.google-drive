@@ -22,7 +22,19 @@ describe('transferHandlers', () => {
         expect(await handleDownload(drive, log, { message: { fileId: 'f', target: '/tmp/' } })).to.deep.equal({
             path: '/tmp/a.pdf',
         });
-        expect(drive.download.calledWith('f', '/tmp/')).to.be.true;
+        expect(drive.download.calledWith('f', '/tmp/', 'host')).to.be.true;
+    });
+
+    it('handleDownload forwards storage iobroker', async () => {
+        await handleDownload(drive, log, { message: { fileId: 'f', target: '0_userdata.0/', storage: 'ioBroker' } });
+        expect(drive.download.firstCall.args).to.deep.equal(['f', '0_userdata.0/', 'iobroker']);
+    });
+
+    it('handleDownload rejects an unknown storage', async () => {
+        await expect(
+            handleDownload(drive, log, { message: { fileId: 'f', target: 'x', storage: 'ftp' } }),
+        ).to.be.rejectedWith('Invalid parameter storage: "ftp". Supported: host, iobroker');
+        expect(drive.download.called).to.be.false;
     });
 
     it('handleDownload rejects missing parameters', async () => {
@@ -33,7 +45,7 @@ describe('transferHandlers', () => {
 
     it('handleExport forwards fileId, format and target', async () => {
         await handleExport(drive, log, { message: { fileId: 'f', format: 'csv', target: '/tmp/' } });
-        expect(drive.exportFile.calledWith('f', 'csv', '/tmp/')).to.be.true;
+        expect(drive.exportFile.calledWith('f', 'csv', '/tmp/', 'host')).to.be.true;
     });
 
     it('handleExport rejects missing parameters', async () => {
@@ -56,8 +68,15 @@ describe('transferHandlers', () => {
         });
         expect(drive.upload.firstCall.args).to.deep.equal([
             '/opt/a.txt',
-            { name: 'b.txt', folder: 'f1', alias: 'x', mimeType: 'text/plain', overwrite: true },
+            { name: 'b.txt', folder: 'f1', alias: 'x', mimeType: 'text/plain', overwrite: true, storage: 'host' },
         ]);
+    });
+
+    it('handleUpload with storage iobroker does not check the host file system', async () => {
+        const stat = sinon.stub(fs, 'statSync');
+        await handleUpload(drive, log, { message: { source: '0_userdata.0/a.txt', storage: 'iobroker' } });
+        expect(stat.called).to.be.false;
+        expect(drive.upload.firstCall.args[1].storage).to.equal('iobroker');
     });
 
     it('handleUpload accepts the google-spreadsheet names target and parentFolder', async () => {

@@ -1,9 +1,31 @@
 import fs from 'node:fs';
-import type { DriveUtils, TransferResult, UploadResult } from '../drive';
+import { STORAGE_KINDS, type DriveUtils, type StorageKind, type TransferResult, type UploadResult } from '../drive';
 import { preferValue } from '../validation';
 
 /**
- * Downloads a binary file from Google Drive to the ioBroker host.
+ * Reads the optional storage parameter: host (default) or iobroker.
+ *
+ * @param value raw value from the message
+ */
+export function parseStorage(value: unknown): StorageKind {
+    if (value === undefined || value === null || value === '') {
+        return 'host';
+    }
+    const storage = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    if (!(STORAGE_KINDS as readonly string[]).includes(storage)) {
+        throw new Error(`Invalid parameter storage: ${JSON.stringify(value)}. Supported: ${STORAGE_KINDS.join(', ')}`);
+    }
+    return storage as StorageKind;
+}
+
+function rejectWith(log: ioBroker.Logger, error: unknown): Promise<never> {
+    const err = error instanceof Error ? error : new Error(String(error));
+    log.error(err.message);
+    return Promise.reject(err);
+}
+
+/**
+ * Downloads a binary file from Google Drive to the ioBroker host or the ioBroker file storage.
  *
  * @param drive The DriveUtils instance to use.
  * @param log The logger instance for logging.
@@ -19,11 +41,17 @@ export function handleDownload(
         log.error("Missing parameters for download: 'fileId', 'target'");
         return Promise.reject(new Error('Missing parameters for download'));
     }
-    return drive.download(String(data.fileId), String(data.target));
+    let storage: StorageKind;
+    try {
+        storage = parseStorage(data.storage);
+    } catch (error) {
+        return rejectWith(log, error);
+    }
+    return drive.download(String(data.fileId), String(data.target), storage);
 }
 
 /**
- * Exports a Google Docs, Sheets, Slides or Drawings file to the ioBroker host.
+ * Exports a Google Docs, Sheets, Slides or Drawings file to the ioBroker host or the ioBroker file storage.
  *
  * @param drive The DriveUtils instance to use.
  * @param log The logger instance for logging.
@@ -39,11 +67,17 @@ export function handleExport(
         log.error("Missing parameters for export: 'fileId', 'format', 'target'");
         return Promise.reject(new Error('Missing parameters for export'));
     }
-    return drive.exportFile(String(data.fileId), String(data.format), String(data.target));
+    let storage: StorageKind;
+    try {
+        storage = parseStorage(data.storage);
+    } catch (error) {
+        return rejectWith(log, error);
+    }
+    return drive.exportFile(String(data.fileId), String(data.format), String(data.target), storage);
 }
 
 /**
- * Uploads a file of the ioBroker host to a Google Drive folder.
+ * Uploads a file of the ioBroker host or the ioBroker file storage to a Google Drive folder.
  * The names target and parentFolder of the google-spreadsheet upload command are accepted as well.
  *
  * @param drive The DriveUtils instance to use.
@@ -61,15 +95,23 @@ export function handleUpload(
         log.error("Missing parameter for upload: 'source'");
         return Promise.reject(new Error('Missing parameters for upload'));
     }
-    let isFile = false;
+    let storage: StorageKind;
     try {
-        isFile = fs.statSync(source).isFile();
-    } catch {
-        isFile = false;
+        storage = parseStorage(data.storage);
+    } catch (error) {
+        return rejectWith(log, error);
     }
-    if (!isFile) {
-        log.error(`Source file for upload not found or not a regular file: ${source}`);
-        return Promise.reject(new Error(`Source file for upload not found: ${source}`));
+    if (storage === 'host') {
+        let isFile = false;
+        try {
+            isFile = fs.statSync(source).isFile();
+        } catch {
+            isFile = false;
+        }
+        if (!isFile) {
+            log.error(`Source file for upload not found or not a regular file: ${source}`);
+            return Promise.reject(new Error(`Source file for upload not found: ${source}`));
+        }
     }
     return drive.upload(String(source), {
         name: preferValue(data.name, data.target) ?? undefined,
@@ -77,5 +119,6 @@ export function handleUpload(
         alias: data.alias,
         mimeType: data.mimeType,
         overwrite: data.overwrite === true,
+        storage,
     });
 }

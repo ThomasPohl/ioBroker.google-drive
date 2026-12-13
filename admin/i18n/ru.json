@@ -15,5 +15,9 @@
     "folderAlias": "Псевдоним",
     "folderAliasHelp": "Короткое имя папки, например reports",
     "folderId": "ID папки",
-    "folderIdHelp": "ID в конце URL папки в Google Drive"
+    "folderIdHelp": "ID в конце URL папки в Google Drive",
+    "watchFolder": "Отслеживать",
+    "watchFolderHelp": "Периодически проверять папку и обновлять состояния folders.<alias>.* (fileCount, lastChange, newFiles)",
+    "pollInterval": "Интервал опроса (минуты)",
+    "pollIntervalHelp": "Как часто проверять отслеживаемые папки на изменения, не менее 1 минуты"
 }

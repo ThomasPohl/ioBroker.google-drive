@@ -15,5 +15,9 @@
     "folderAlias": "Alias",
     "folderAliasHelp": "Kurzname des Ordners, z. B. berichte",
     "folderId": "Ordner-ID",
-    "folderIdHelp": "Die ID am Ende der Ordner-URL in Google Drive"
+    "folderIdHelp": "Die ID am Ende der Ordner-URL in Google Drive",
+    "watchFolder": "Überwachen",
+    "watchFolderHelp": "Ordner regelmäßig prüfen und die States folders.<alias>.* (fileCount, lastChange, newFiles) aktualisieren",
+    "pollInterval": "Abfrageintervall (Minuten)",
+    "pollIntervalHelp": "Wie oft überwachte Ordner auf Änderungen geprüft werden, mindestens 1 Minute"
 }

@@ -2,14 +2,16 @@
 
 ➡️ See the [sendTo API documentation](../sendTo-API.md) for general usage and all available commands.
 
-`upload` copies a file of the ioBroker host into a Google Drive folder. This command changes Google Drive; it is
+`upload` copies a file of the ioBroker host or of the ioBroker file storage into a Google Drive folder. This command changes Google Drive; it is
 rejected when the instance is set to read only.
 
 Used API endpoints: https://developers.google.com/workspace/drive/api/reference/rest/v3/files/create and, with
 `overwrite`, https://developers.google.com/workspace/drive/api/reference/rest/v3/files/update
 
 Parameters:
-- `source`: path of the file on the host.
+- `source`: the file to upload; see `storage`.
+- `storage` (optional): `host` (default, `source` is a path on the host) or `iobroker` (`source` is
+  `<metaId>/<path>` in the ioBroker file storage, e.g. `0_userdata.0/reports/energy.csv`).
 - `name` (optional): file name in Drive; default is the file name of `source`.
 - `folder` / `alias` (optional): target folder; without both, the default folder is used.
 - `mimeType` (optional): MIME type of the content; default `application/octet-stream`.

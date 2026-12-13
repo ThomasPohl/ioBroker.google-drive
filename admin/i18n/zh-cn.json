@@ -15,5 +15,9 @@
     "folderAlias": "别名",
     "folderAliasHelp": "文件夹的简称，例如 reports",
     "folderId": "文件夹 ID",
-    "folderIdHelp": "Google Drive 中文件夹 URL 末尾的 ID"
+    "folderIdHelp": "Google Drive 中文件夹 URL 末尾的 ID",
+    "watchFolder": "监视",
+    "watchFolderHelp": "定期检查文件夹并更新状态 folders.<alias>.*（fileCount、lastChange、newFiles）",
+    "pollInterval": "轮询间隔（分钟）",
+    "pollIntervalHelp": "检查被监视文件夹变化的频率，至少 1 分钟"
 }

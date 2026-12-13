@@ -7,9 +7,10 @@
 
 ## google-drive adapter for ioBroker
 
-This adapter lets scripts and AI agents work with files in Google Drive: list folders, search files, read file
-information, download files, export Google Docs, Sheets and Slides (e.g. as PDF or CSV) and upload files from the
-ioBroker host. It authenticates with a Google Cloud service account.
+This adapter lets scripts, Blockly and AI agents work with files in Google Drive: list folders, search files, read
+file information, download files, export Google Docs, Sheets and Slides (e.g. as PDF or CSV), upload files, create
+folders, rename, move, copy and trash files, and watch folders for new files. Files can be read from and written to
+the ioBroker host or the ioBroker file storage. It authenticates with a Google Cloud service account.
 
 Backups to Google Drive are covered by [ioBroker.backitup](https://github.com/simatec/ioBroker.backitup); this adapter
 does not replace it.
@@ -26,6 +27,11 @@ does not replace it.
 * [Download a file](docs/features/download.md)
 * [Export Google Docs, Sheets and Slides](docs/features/export.md)
 * [Upload a file](docs/features/upload.md)
+* [Create a folder](docs/features/create-folder.md)
+* [Rename](docs/features/rename.md), [move](docs/features/move.md), [copy](docs/features/copy.md) and
+  [trash](docs/features/trash.md) files
+* [Watch folders](docs/features/folder-watch.md) (states for new files)
+* [Blockly blocks](docs/features/blockly.md)
 * [Help for AI agents and script authors](docs/features/help.md)
 
 ## Usage
@@ -52,10 +58,11 @@ The service account only sees files and folders that are shared with its email a
 `name@project.iam.gserviceaccount.com`). Open the folder in Google Drive, click "Share" and add that address:
 
 - **Viewer** is enough for `list`, `search`, `getInfo`, `download` and `export`.
-- **Editor** (or "Content manager" in a shared drive) is needed for `upload`.
+- **Editor** (or "Content manager" in a shared drive) is needed for `upload`, `createFolder`, `rename`, `move`,
+  `copy` and `trash`.
 
-**Storage:** a service account has no storage quota of its own. It can therefore only **upload** into folders of a
-**shared drive** (available with Google Workspace). Uploading into a folder of a personal "My Drive" fails with
+**Storage:** a service account has no storage quota of its own. It can therefore only **upload**, **copy** and
+**create folders** in a **shared drive** (available with Google Workspace). Uploading into a folder of a personal "My Drive" fails with
 "Service Accounts do not have storage quota". Reading, downloading and exporting work with personal folders too.
 
 #### Configure the adapter instance
@@ -65,7 +72,9 @@ The service account only sees files and folders that are shared with its email a
   line breaks are converted automatically. The key is stored encrypted.
 - **Read only** – uses the `drive.readonly` scope and rejects all commands that change Google Drive.
 - **Folders** – optional table of folders with an alias, so scripts can write `alias: 'reports'` instead of a folder
-  ID. Mark at most one folder as default; it is used when a command names neither a folder nor an alias.
+  ID. Mark at most one folder as default; it is used when a command names neither a folder nor an alias. Tick
+  **Watch** to get the states `folders.<alias>.*` ([folder watch](docs/features/folder-watch.md)).
+- **Poll interval (minutes)** – how often watched folders are checked; default 5.
 
 The folder ID is the last part of the folder URL: `https://drive.google.com/drive/folders/FOLDER_ID`. Commands also
 accept the whole URL.
@@ -117,6 +126,10 @@ lines.
 -->
 ### **WORK IN PROGRESS**
 * (Thomas Pohl) Initial version: commands `help`, `list`, `search`, `getInfo`, `download`, `export` and `upload`
+* (Thomas Pohl) Commands `createFolder`, `rename`, `move`, `copy` and `trash`
+* (Thomas Pohl) `download`, `export` and `upload` can use the ioBroker file storage (`storage: 'iobroker'`)
+* (Thomas Pohl) Folder watch with the states `folders.<alias>.fileCount`, `lastChange` and `newFiles`
+* (Thomas Pohl) Blockly blocks for `list`, `download`, `export` and `upload`
 
 ## License
 

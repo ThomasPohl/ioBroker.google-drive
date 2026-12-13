@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import type { drive_v3 } from 'googleapis';
 import { GoogleClient } from './googleClient';
 import { wrapGoogleError } from './errors';
@@ -49,13 +49,25 @@ export interface SearchCriteria extends ListOptions {
     query?: string;
 }
 
+/** Where download and export write and upload reads: the file system of the host or the ioBroker file storage */
+export type StorageKind = 'host' | 'iobroker';
+
+export const STORAGE_KINDS: readonly StorageKind[] = ['host', 'iobroker'];
+
+/** Access to the ioBroker file storage (adapter.writeFileAsync / readFileAsync) */
+export interface FileStorage {
+    writeFile(metaId: string, filePath: string, data: Buffer): Promise<void>;
+    readFile(metaId: string, filePath: string): Promise<Buffer>;
+}
+
 export interface TransferResult {
     id: string;
     name: string;
     mimeType: string;
-    /** Path of the written file on the ioBroker host */
+    /** host: path of the written file on the ioBroker host; iobroker: "<metaId>/<path>" in the ioBroker file storage */
     path: string;
     size: number;
+    storage: StorageKind;
 }
 
 export interface UploadOptions {
@@ -65,6 +77,26 @@ export interface UploadOptions {
     mimeType?: string;
     /** true: replace the content of an existing file with the same name in the folder */
     overwrite?: boolean;
+    /** where source is read from; default host */
+    storage?: StorageKind;
+}
+
+/** One entry of changes.list: the changed file and its current parent folders (empty when removed) */
+export interface DriveChange {
+    fileId: string;
+    parents: string[];
+}
+
+export interface ChangesResult {
+    changes: DriveChange[];
+    /** Token for the next call */
+    newStartPageToken: string;
+}
+
+export interface CopyOptions {
+    name?: string;
+    folder?: string;
+    alias?: string;
 }
 
 export interface UploadResult {
@@ -88,10 +120,12 @@ export class DriveUtils {
     /**
      * @param config adapter configuration with service account, read-only flag and folders
      * @param log adapter logger
+     * @param fileStorage access to the ioBroker file storage, needed for storage "iobroker"
      */
     public constructor(
         private readonly config: ioBroker.AdapterConfig,
         private readonly log: ioBroker.Log,
+        private readonly fileStorage?: FileStorage,
     ) {
         this.client = new GoogleClient(config);
     }
@@ -229,12 +263,13 @@ export class DriveUtils {
     }
 
     /**
-     * Downloads a binary file (not a Google Docs/Sheets/Slides file) to the ioBroker host.
+     * Downloads a binary file (not a Google Docs/Sheets/Slides file) to the ioBroker host or the ioBroker file storage.
      *
      * @param fileId file ID or URL
      * @param target file path, or a directory (existing, or ending with a slash) to keep the Drive file name
+     * @param storage host (file system of the host) or iobroker (target is "<metaId>/<path>")
      */
-    public async download(fileId: string, target: string): Promise<TransferResult> {
+    public async download(fileId: string, target: string, storage: StorageKind = 'host'): Promise<TransferResult> {
         const info = await this.getInfo(fileId);
         if (info.isFolder) {
             throw new Error(`${info.name} is a folder and cannot be downloaded`);
@@ -242,15 +277,15 @@ export class DriveUtils {
         if (info.mimeType.startsWith(GOOGLE_APPS_MIME_PREFIX)) {
             throw new Error(`${info.name} is a Google ${googleAppsType(info.mimeType)} file; use export instead`);
         }
-        const filePath = resolveTargetPath(target, sanitizeFileName(info.name));
+        const writer = this.prepareTarget(target, sanitizeFileName(info.name), storage);
         try {
             const res = await this.init().files.get(
                 { fileId: info.id, alt: 'media', supportsAllDrives: true },
                 { responseType: 'stream' },
             );
-            const size = await writeStream(res.data, filePath);
-            this.log.debug(`Downloaded ${info.name} to ${filePath}`);
-            return { id: info.id, name: info.name, mimeType: info.mimeType, path: filePath, size };
+            const size = await writer.write(res.data);
+            this.log.debug(`Downloaded ${info.name} to ${writer.path}`);
+            return { id: info.id, name: info.name, mimeType: info.mimeType, path: writer.path, size, storage };
         } catch (error) {
             throw wrapGoogleError('Error while downloading file', error);
         }
@@ -262,8 +297,14 @@ export class DriveUtils {
      * @param fileId file ID or URL
      * @param format key of EXPORT_FORMATS, e.g. pdf, or a MIME type
      * @param target file path, or a directory (existing, or ending with a slash)
+     * @param storage host (file system of the host) or iobroker (target is "<metaId>/<path>")
      */
-    public async exportFile(fileId: string, format: string, target: string): Promise<TransferResult> {
+    public async exportFile(
+        fileId: string,
+        format: string,
+        target: string,
+        storage: StorageKind = 'host',
+    ): Promise<TransferResult> {
         const exportFormat = resolveExportFormat(format);
         const info = await this.getInfo(fileId);
         if (!info.mimeType.startsWith(GOOGLE_APPS_MIME_PREFIX) || info.isFolder) {
@@ -272,32 +313,51 @@ export class DriveUtils {
         const fileName = sanitizeFileName(
             exportFormat.extension ? `${info.name}.${exportFormat.extension}` : info.name,
         );
-        const filePath = resolveTargetPath(target, fileName);
+        const writer = this.prepareTarget(target, fileName, storage);
         try {
             const res = await this.init().files.export(
                 { fileId: info.id, mimeType: exportFormat.mimeType },
                 { responseType: 'stream' },
             );
-            const size = await writeStream(res.data, filePath);
-            this.log.debug(`Exported ${info.name} as ${exportFormat.mimeType} to ${filePath}`);
-            return { id: info.id, name: info.name, mimeType: exportFormat.mimeType, path: filePath, size };
+            const size = await writer.write(res.data);
+            this.log.debug(`Exported ${info.name} as ${exportFormat.mimeType} to ${writer.path}`);
+            return {
+                id: info.id,
+                name: info.name,
+                mimeType: exportFormat.mimeType,
+                path: writer.path,
+                size,
+                storage,
+            };
         } catch (error) {
             throw wrapGoogleError('Error while exporting file', error);
         }
     }
 
     /**
-     * Uploads a file of the ioBroker host into a Drive folder.
+     * Uploads a file of the ioBroker host or the ioBroker file storage into a Drive folder.
      *
-     * @param source path of the file on the ioBroker host
-     * @param options target name, folder or alias, MIME type and overwrite
+     * @param source path of the file on the ioBroker host, or "<metaId>/<path>" with storage iobroker
+     * @param options target name, folder or alias, MIME type, overwrite and storage of source
      */
     public async upload(source: string, options: UploadOptions = {}): Promise<UploadResult> {
         const folderId = this.resolveFolderId(options.folder, options.alias);
-        const name = options.name || path.basename(source);
+        const name = options.name || path.posix.basename(source.replace(/\\/g, '/'));
         const mimeType = options.mimeType || 'application/octet-stream';
+        let content: Buffer | undefined;
+        if (options.storage === 'iobroker') {
+            const { metaId, filePath } = parseIoBrokerPath(source);
+            if (!filePath) {
+                throw new Error(`Invalid source ${source}: expected "<metaId>/<path>", e.g. "0_userdata.0/report.pdf"`);
+            }
+            try {
+                content = await this.requireFileStorage().readFile(metaId, filePath);
+            } catch (error) {
+                throw wrapGoogleError(`Cannot read ${source} from the ioBroker file storage`, error);
+            }
+        }
         const drive = this.init();
-        let body: fs.ReadStream | undefined;
+        let body: Readable | undefined;
         try {
             let existingId: string | undefined;
             if (options.overwrite) {
@@ -310,7 +370,7 @@ export class DriveUtils {
                 });
                 existingId = existing.data.files?.[0]?.id ?? undefined;
             }
-            body = fs.createReadStream(source);
+            body = content ? Readable.from(content) : fs.createReadStream(source);
             const media = { mimeType, body };
             if (existingId) {
                 const res = await drive.files.update({
@@ -333,6 +393,220 @@ export class DriveUtils {
         } catch (error) {
             body?.destroy();
             throw wrapGoogleError('Error while uploading file', error);
+        }
+    }
+
+    /** Returns the page token for changes.list that marks "now"; used by the folder watcher. */
+    public async getStartPageToken(): Promise<string> {
+        try {
+            const res = await this.init().changes.getStartPageToken({ supportsAllDrives: true });
+            if (!res.data.startPageToken) {
+                throw new Error('Google returned no start page token');
+            }
+            return res.data.startPageToken;
+        } catch (error) {
+            throw wrapGoogleError('Error while reading the changes start page token', error);
+        }
+    }
+
+    /**
+     * Reads all changes since the page token, following all pages.
+     *
+     * @param pageToken token from getStartPageToken or the newStartPageToken of the previous call
+     */
+    public async listChanges(pageToken: string): Promise<ChangesResult> {
+        const changes: DriveChange[] = [];
+        let token: string | undefined = pageToken;
+        try {
+            for (;;) {
+                const res: { data: drive_v3.Schema$ChangeList } = await this.init().changes.list({
+                    pageToken: token,
+                    pageSize: 1000,
+                    fields: 'nextPageToken,newStartPageToken,changes(fileId,removed,file(parents))',
+                    includeRemoved: true,
+                    includeItemsFromAllDrives: true,
+                    supportsAllDrives: true,
+                });
+                for (const change of res.data.changes ?? []) {
+                    if (change.fileId) {
+                        changes.push({ fileId: change.fileId, parents: change.file?.parents ?? [] });
+                    }
+                }
+                if (res.data.nextPageToken) {
+                    token = res.data.nextPageToken;
+                    continue;
+                }
+                return { changes, newStartPageToken: res.data.newStartPageToken ?? token };
+            }
+        } catch (error) {
+            throw wrapGoogleError('Error while reading changes', error);
+        }
+    }
+
+    /**
+     * Lists all direct children of a folder (all pages, without trashed files).
+     *
+     * @param folderId folder ID
+     */
+    public async listAll(folderId: string): Promise<DriveFileInfo[]> {
+        const files: DriveFileInfo[] = [];
+        let pageToken: string | undefined;
+        do {
+            const page = await this.list(folderId, null, { pageSize: 1000, pageToken });
+            files.push(...page.files);
+            pageToken = page.nextPageToken;
+        } while (pageToken);
+        return files;
+    }
+
+    private requireFileStorage(): FileStorage {
+        if (!this.fileStorage) {
+            throw new Error('The ioBroker file storage is not available');
+        }
+        return this.fileStorage;
+    }
+
+    /**
+     * Checks the target before the transfer starts and returns the final path and a function that writes the content.
+     *
+     * @param target target from the message
+     * @param fileName file name used when target is a directory
+     * @param storage host or iobroker
+     */
+    private prepareTarget(
+        target: string,
+        fileName: string,
+        storage: StorageKind,
+    ): { path: string; write: (stream: Readable) => Promise<number> } {
+        if (storage === 'iobroker') {
+            const fileStorage = this.requireFileStorage();
+            const { metaId, filePath } = resolveIoBrokerTarget(target, fileName);
+            return {
+                path: `${metaId}/${filePath}`,
+                write: async stream => {
+                    const data = await readAll(stream);
+                    await fileStorage.writeFile(metaId, filePath, data);
+                    return data.length;
+                },
+            };
+        }
+        const filePath = resolveTargetPath(target, fileName);
+        return { path: filePath, write: stream => writeStream(stream, filePath) };
+    }
+
+    /**
+     * Creates a folder.
+     *
+     * @param name name of the new folder
+     * @param folder parent folder ID or URL
+     * @param alias configured alias of the parent folder, used when folder is empty
+     */
+    public async createFolder(name: string, folder?: string | null, alias?: string | null): Promise<DriveFileInfo> {
+        const parentId = this.resolveFolderId(folder, alias);
+        try {
+            const res = await this.init().files.create({
+                requestBody: { name, mimeType: FOLDER_MIME_TYPE, parents: [parentId] },
+                fields: FILE_FIELDS,
+                supportsAllDrives: true,
+            });
+            this.log.debug(`Created folder ${name} in ${parentId}`);
+            return toFileInfo(res.data);
+        } catch (error) {
+            throw wrapGoogleError('Error while creating folder', error);
+        }
+    }
+
+    /**
+     * Renames a file or folder.
+     *
+     * @param fileId file ID or URL
+     * @param name new name
+     */
+    public async rename(fileId: string, name: string): Promise<DriveFileInfo> {
+        try {
+            const res = await this.init().files.update({
+                fileId: parseDriveId(fileId),
+                requestBody: { name },
+                fields: FILE_FIELDS,
+                supportsAllDrives: true,
+            });
+            return toFileInfo(res.data);
+        } catch (error) {
+            throw wrapGoogleError('Error while renaming file', error);
+        }
+    }
+
+    /**
+     * Moves a file or folder into another folder; it is removed from all its current parent folders.
+     *
+     * @param fileId file ID or URL
+     * @param folder target folder ID or URL
+     * @param alias configured alias of the target folder, used when folder is empty
+     */
+    public async move(fileId: string, folder?: string | null, alias?: string | null): Promise<DriveFileInfo> {
+        const targetId = this.resolveFolderId(folder, alias);
+        const id = parseDriveId(fileId);
+        const drive = this.init();
+        try {
+            const current = await drive.files.get({ fileId: id, fields: 'parents', supportsAllDrives: true });
+            const removeParents = (current.data.parents ?? []).filter(p => p !== targetId).join(',');
+            const res = await drive.files.update({
+                fileId: id,
+                addParents: targetId,
+                removeParents: removeParents || undefined,
+                fields: FILE_FIELDS,
+                supportsAllDrives: true,
+            });
+            this.log.debug(`Moved ${id} to ${targetId}`);
+            return toFileInfo(res.data);
+        } catch (error) {
+            throw wrapGoogleError('Error while moving file', error);
+        }
+    }
+
+    /**
+     * Copies a file (folders cannot be copied by Google Drive).
+     *
+     * @param fileId file ID or URL
+     * @param options name of the copy, target folder or alias; without folder and alias the copy stays next to the original
+     */
+    public async copy(fileId: string, options: CopyOptions = {}): Promise<DriveFileInfo> {
+        const requestBody: drive_v3.Schema$File = {};
+        if (options.name) {
+            requestBody.name = options.name;
+        }
+        if (options.folder || options.alias) {
+            requestBody.parents = [this.resolveFolderId(options.folder, options.alias)];
+        }
+        try {
+            const res = await this.init().files.copy({
+                fileId: parseDriveId(fileId),
+                requestBody,
+                fields: FILE_FIELDS,
+                supportsAllDrives: true,
+            });
+            return toFileInfo(res.data);
+        } catch (error) {
+            throw wrapGoogleError('Error while copying file', error);
+        }
+    }
+
+    /**
+     * Moves a file or folder to the trash. Google deletes it for good after 30 days.
+     *
+     * @param fileId file ID or URL
+     */
+    public async trash(fileId: string): Promise<DriveFileInfo> {
+        try {
+            const res = await this.init().files.update({
+                fileId: parseDriveId(fileId),
+                requestBody: { trashed: true },
+                fields: FILE_FIELDS,
+                supportsAllDrives: true,
+            });
+            return toFileInfo(res.data);
+        } catch (error) {
+            throw wrapGoogleError('Error while trashing file', error);
         }
     }
 }
@@ -444,4 +718,48 @@ async function writeStream(stream: Readable, filePath: string): Promise<number> 
         throw error;
     }
     return fs.statSync(filePath).size;
+}
+
+/**
+ * Splits "<metaId>/<path>" of the ioBroker file storage. Leading slashes are ignored; ".." is not allowed.
+ *
+ * @param value path from the message, e.g. "0_userdata.0/reports/energy.pdf"
+ */
+export function parseIoBrokerPath(value: string): { metaId: string; filePath: string } {
+    const normalized = value.trim().replace(/\\/g, '/').replace(/^\/+/, '');
+    const slash = normalized.indexOf('/');
+    const metaId = slash === -1 ? normalized : normalized.substring(0, slash);
+    const filePath = slash === -1 ? '' : normalized.substring(slash + 1);
+    if (!metaId) {
+        throw new Error(
+            `Invalid ioBroker file path ${value}: expected "<metaId>/<path>", e.g. "0_userdata.0/report.pdf"`,
+        );
+    }
+    if (filePath.split('/').some(part => part === '..')) {
+        throw new Error(`Invalid ioBroker file path ${value}: ".." is not allowed`);
+    }
+    return { metaId, filePath };
+}
+
+/**
+ * Returns metaId and file path for a target in the ioBroker file storage. A target without path or ending with a
+ * slash gets the file name appended.
+ *
+ * @param target target from the message, e.g. "0_userdata.0/reports/"
+ * @param fileName file name to use for a directory target
+ */
+export function resolveIoBrokerTarget(target: string, fileName: string): { metaId: string; filePath: string } {
+    const { metaId, filePath } = parseIoBrokerPath(target);
+    if (!filePath || filePath.endsWith('/')) {
+        return { metaId, filePath: `${filePath}${fileName}` };
+    }
+    return { metaId, filePath };
+}
+
+async function readAll(stream: Readable): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
 }
