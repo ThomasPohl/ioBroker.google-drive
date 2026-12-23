@@ -83,13 +83,15 @@
       {
         "admin": ">=7.6.20"
       }
-    ]
+    ],
+    "blockly": true
   },
   "native": {
     "serviceAccountEmail": "",
     "privateKey": "",
     "readOnly": false,
-    "folders": []
+    "folders": [],
+    "pollInterval": 5
   },
   "protectedNative": [
     "privateKey"

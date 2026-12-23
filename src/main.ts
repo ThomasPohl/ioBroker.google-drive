@@ -1,14 +1,18 @@
 import * as utils from '@iobroker/adapter-core';
 
-import { DriveUtils } from './lib/drive';
+import { DriveUtils, type FileStorage } from './lib/drive';
 import { COMMAND_REGISTRY } from './lib/commandRegistry';
 import { COMMANDS, HELP } from './lib/help';
+import { buildWatchTargets, FolderWatcher, pollIntervalMs, type WatchTarget } from './lib/folderWatcher';
 
 /**
  * The adapter class
  */
 class GoogleDrive extends utils.Adapter {
     private drive: DriveUtils;
+    private watcher: FolderWatcher | undefined;
+    private pollTimer: ioBroker.Timeout | undefined;
+    private unloaded = false;
 
     /**
      * Creates an instance of the adapter class.
@@ -23,15 +27,30 @@ class GoogleDrive extends utils.Adapter {
         this.on('ready', this.onReady.bind(this));
         this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
-        this.drive = new DriveUtils(this.config, this.log);
+        this.drive = new DriveUtils(this.config, this.log, this.fileStorage());
+    }
+
+    /** Access to the ioBroker file storage for storage "iobroker" of download, export and upload. */
+    private fileStorage(): FileStorage {
+        return {
+            writeFile: async (metaId, filePath, data) => {
+                await this.writeFileAsync(metaId, filePath, data);
+            },
+            readFile: async (metaId, filePath) => {
+                const res = await this.readFileAsync(metaId, filePath);
+                return Buffer.isBuffer(res.file) ? res.file : Buffer.from(res.file);
+            },
+        };
     }
 
     /**
      * Is called when databases are connected and adapter received configuration.
      */
     private async onReady(): Promise<void> {
-        this.drive = new DriveUtils(this.config, this.log);
+        this.drive = new DriveUtils(this.config, this.log, this.fileStorage());
         await this.setState('info.connection', false, true);
+        const targets = buildWatchTargets(this.config, this.log);
+        await this.syncWatchObjects(targets);
 
         if (!this.config.privateKey || !this.config.serviceAccountEmail) {
             this.log.warn('Google-drive adapter not configured: service account email and private key are required');
@@ -45,6 +64,90 @@ class GoogleDrive extends utils.Adapter {
             );
         } catch (error: any) {
             this.log.error(error.message);
+            return;
+        }
+        if (targets.length > 0) {
+            this.watcher = new FolderWatcher(this.drive, this.log, targets, (id, value) =>
+                this.setState(id, value, true),
+            );
+            const interval = pollIntervalMs(this.config.pollInterval);
+            this.log.info(`Watching ${targets.length} folder(s) every ${interval / 60_000} minute(s)`);
+            await this.pollFolders(interval);
+        }
+    }
+
+    /**
+     * Polls the watched folders and schedules the next poll after this one has finished.
+     *
+     * @param interval poll interval in milliseconds
+     */
+    private async pollFolders(interval: number): Promise<void> {
+        await this.watcher?.poll();
+        if (this.unloaded) {
+            return;
+        }
+        this.pollTimer = this.setTimeout(() => void this.pollFolders(interval), interval);
+    }
+
+    /**
+     * Creates the channel and states folders.<key>.* for every watched folder and deletes those of folders that are
+     * no longer watched.
+     *
+     * @param targets watched folders
+     */
+    private async syncWatchObjects(targets: WatchTarget[]): Promise<void> {
+        for (const target of targets) {
+            const prefix = `folders.${target.key}`;
+            await this.extendObject(prefix, {
+                type: 'channel',
+                common: { name: target.alias || target.folderId },
+                native: { folderId: target.folderId },
+            });
+            await this.extendObject(`${prefix}.fileCount`, {
+                type: 'state',
+                common: {
+                    name: 'Number of files and folders in the folder',
+                    type: 'number',
+                    role: 'value',
+                    read: true,
+                    write: false,
+                },
+                native: {},
+            });
+            await this.extendObject(`${prefix}.lastChange`, {
+                type: 'state',
+                common: {
+                    name: 'Time of the last detected change in the folder',
+                    type: 'number',
+                    role: 'date',
+                    read: true,
+                    write: false,
+                },
+                native: {},
+            });
+            await this.extendObject(`${prefix}.newFiles`, {
+                type: 'state',
+                common: {
+                    name: 'Files added at the last detected change (JSON array of file objects)',
+                    type: 'string',
+                    role: 'json',
+                    read: true,
+                    write: false,
+                    def: '[]',
+                },
+                native: {},
+            });
+        }
+        const keep = new Set(targets.map(t => `${this.namespace}.folders.${t.key}`));
+        const objects = await this.getAdapterObjectsAsync();
+        for (const id of Object.keys(objects)) {
+            if (!id.startsWith(`${this.namespace}.folders.`)) {
+                continue;
+            }
+            const channel = id.split('.').slice(0, 4).join('.');
+            if (!keep.has(channel)) {
+                await this.delObjectAsync(id);
+            }
         }
     }
 
@@ -54,7 +157,12 @@ class GoogleDrive extends utils.Adapter {
      * @param callback Callback so the adapter can shut down
      */
     private onUnload(callback: () => void): void {
+        this.unloaded = true;
         try {
+            if (this.pollTimer) {
+                this.clearTimeout(this.pollTimer);
+                this.pollTimer = undefined;
+            }
             callback();
         } catch (e) {
             this.log.error(`Error during unload: ${JSON.stringify(e)}`);

@@ -15,5 +15,9 @@
     "folderAlias": "Alias",
     "folderAliasHelp": "Nome breve della cartella, ad es. reports",
     "folderId": "ID cartella",
-    "folderIdHelp": "L'ID alla fine dell'URL della cartella in Google Drive"
+    "folderIdHelp": "L'ID alla fine dell'URL della cartella in Google Drive",
+    "watchFolder": "Monitora",
+    "watchFolderHelp": "Controllare periodicamente la cartella e aggiornare gli stati folders.<alias>.* (fileCount, lastChange, newFiles)",
+    "pollInterval": "Intervallo di polling (minuti)",
+    "pollIntervalHelp": "Ogni quanto controllare le cartelle monitorate, almeno 1 minuto"
 }

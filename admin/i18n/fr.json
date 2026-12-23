@@ -15,5 +15,9 @@
     "folderAlias": "Alias",
     "folderAliasHelp": "Nom court du dossier, par ex. reports",
     "folderId": "ID du dossier",
-    "folderIdHelp": "L'ID à la fin de l'URL du dossier dans Google Drive"
+    "folderIdHelp": "L'ID à la fin de l'URL du dossier dans Google Drive",
+    "watchFolder": "Surveiller",
+    "watchFolderHelp": "Interroger le dossier régulièrement et mettre à jour les états folders.<alias>.* (fileCount, lastChange, newFiles)",
+    "pollInterval": "Intervalle d'interrogation (minutes)",
+    "pollIntervalHelp": "Fréquence de vérification des dossiers surveillés, au moins 1 minute"
 }

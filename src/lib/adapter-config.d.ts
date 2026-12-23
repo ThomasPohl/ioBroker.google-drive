@@ -7,6 +7,8 @@ declare global {
             folderId: string;
             alias: string;
             isDefault?: boolean;
+            /** true: poll the folder and keep folders.<alias>.* states up to date */
+            watch?: boolean;
         }
         interface AdapterConfig {
             serviceAccountEmail: string;
@@ -14,6 +16,8 @@ declare global {
             /** true: drive.readonly scope, commands that change Google Drive are rejected */
             readOnly: boolean;
             folders: DriveFolder[];
+            /** Poll interval of the folder watch in minutes */
+            pollInterval: number;
         }
     }
 }

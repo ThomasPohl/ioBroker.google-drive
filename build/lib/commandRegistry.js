@@ -28,7 +28,12 @@ const COMMAND_REGISTRY = {
   getInfo: { handler: import_messageHandlers.handleGetInfo, logMessage: "get file info", write: false },
   download: { handler: import_messageHandlers.handleDownload, logMessage: "download file", write: false },
   export: { handler: import_messageHandlers.handleExport, logMessage: "export file", write: false },
-  upload: { handler: import_messageHandlers.handleUpload, logMessage: "upload file", write: true }
+  upload: { handler: import_messageHandlers.handleUpload, logMessage: "upload file", write: true },
+  createFolder: { handler: import_messageHandlers.handleCreateFolder, logMessage: "create folder", write: true },
+  rename: { handler: import_messageHandlers.handleRename, logMessage: "rename file", write: true },
+  move: { handler: import_messageHandlers.handleMove, logMessage: "move file", write: true },
+  copy: { handler: import_messageHandlers.handleCopy, logMessage: "copy file", write: true },
+  trash: { handler: import_messageHandlers.handleTrash, logMessage: "trash file", write: true }
 };
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
