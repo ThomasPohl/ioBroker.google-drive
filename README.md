@@ -48,18 +48,38 @@ does not replace it.
 
 1. Open [IAM & Admin > Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) in the Google
    Cloud Console and click "Create service account".
-2. Enter a name. The service account needs no project role for Google Drive.
-3. Open the service account, go to "Keys", click "Add key" > "Create new key" and choose "JSON". The key file is
-   downloaded; keep it safe.
+2. Enter a name and finish the dialog. The service account needs no project role for Google Drive.
+
+#### Create the private key
+
+1. Open the new service account and go to the "Keys" tab.
+2. Click "Add key" > "Create new key", choose "JSON" and click "Create".
+3. The key file is generated and downloaded automatically. Keep it safe: Google does not offer it for download again,
+   and anyone who has it can access the folders shared with the service account.
+
+The key file looks like this (shortened). The adapter needs the values of `client_email` and `private_key`:
+
+```json
+{
+  "type": "service_account",
+  "project_id": "my-project",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nEXAMPLEKEY...\n-----END PRIVATE KEY-----\n",
+  "client_email": "iobroker@my-project.iam.gserviceaccount.com"
+}
+```
 
 #### Share folders with the service account
 
 The service account only sees files and folders that are shared with its email address (it looks like
-`name@project.iam.gserviceaccount.com`). Open the folder in Google Drive, click "Share" and add that address:
+`name@project.iam.gserviceaccount.com`):
 
-- **Viewer** is enough for `list`, `search`, `getInfo`, `download` and `export`.
-- **Editor** (or "Content manager" in a shared drive) is needed for `upload`, `createFolder`, `rename`, `move`,
-  `copy` and `trash`.
+1. Open the folder in Google Drive and click "Share".
+2. Enter the email address of the service account.
+3. Choose the permission and confirm:
+
+   - **Viewer** is enough for `list`, `search`, `getInfo`, `download` and `export`.
+   - **Editor** (or "Content manager" in a shared drive) is needed for `upload`, `createFolder`, `rename`, `move`,
+     `copy` and `trash`.
 
 **Storage:** a service account has no storage quota of its own. It can therefore only **upload**, **copy** and
 **create folders** in a **shared drive** (available with Google Workspace). Uploading into a folder of a personal "My Drive" fails with
@@ -68,13 +88,16 @@ The service account only sees files and folders that are shared with its email a
 #### Configure the adapter instance
 
 - **Service account email** – the `client_email` from the key file.
-- **Private key** – the `private_key` from the key file, starting with `-----BEGIN PRIVATE KEY-----`. Escaped `\n`
-  line breaks are converted automatically. The key is stored encrypted.
+- **Private key** – the `private_key` from the key file, without the surrounding quotes: from
+  `-----BEGIN PRIVATE KEY-----` up to and including `-----END PRIVATE KEY-----`. Escaped `\n` line breaks are
+  converted automatically. The key is stored encrypted.
 - **Read only** – uses the `drive.readonly` scope and rejects all commands that change Google Drive.
 - **Folders** – optional table of folders with an alias, so scripts can write `alias: 'reports'` instead of a folder
   ID. Mark at most one folder as default; it is used when a command names neither a folder nor an alias. Tick
   **Watch** to get the states `folders.<alias>.*` ([folder watch](docs/features/folder-watch.md)).
 - **Poll interval (minutes)** – how often watched folders are checked; default 5.
+
+![Settings with service account email and private key](docs/img/settings.png)
 
 The folder ID is the last part of the folder URL: `https://drive.google.com/drive/folders/FOLDER_ID`. Commands also
 accept the whole URL.
@@ -130,6 +153,7 @@ lines.
 * (Thomas Pohl) `download`, `export` and `upload` can use the ioBroker file storage (`storage: 'iobroker'`)
 * (Thomas Pohl) Folder watch with the states `folders.<alias>.fileCount`, `lastChange` and `newFiles`
 * (Thomas Pohl) Blockly blocks for `list`, `download`, `export` and `upload`
+* (Thomas Pohl) Setup guide describes how to create the private key, with a screenshot of the settings
 
 ## License
 
