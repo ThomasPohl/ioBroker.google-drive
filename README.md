@@ -155,6 +155,8 @@ lines.
 * (Thomas Pohl) Blockly blocks for `list`, `download`, `export` and `upload`
 * (Thomas Pohl) Setup guide describes how to create the private key, with a screenshot of the settings
 
+[Older changes](CHANGELOG_OLD.md)
+
 ## License
 
 Copyright (c) 2026 Thomas Pohl <post@thomaspohl.net>
@@ -170,3 +172,5 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+The full license text is in the [LICENSE](LICENSE) file.
