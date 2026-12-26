@@ -22,7 +22,7 @@ __export(errors_exports, {
 });
 module.exports = __toCommonJS(errors_exports);
 function wrapGoogleError(operation, error) {
-  const message = error && typeof error === "object" && "message" in error ? String(error.message) : String(error != null ? error : "Unknown error");
+  const message = error && typeof error === "object" && "message" in error ? String(error.message) : String(error ?? "Unknown error");
   return new Error(`${operation}: ${message}`);
 }
 // Annotate the CommonJS export names for ESM import in node:

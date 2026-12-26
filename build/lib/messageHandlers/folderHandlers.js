@@ -26,8 +26,7 @@ __export(folderHandlers_exports, {
 });
 module.exports = __toCommonJS(folderHandlers_exports);
 function payload(message) {
-  var _a;
-  return (_a = message.message) != null ? _a : {};
+  return message.message ?? {};
 }
 function missing(log, command, fields) {
   log.error(`Missing parameters for ${command}: ${fields.map((f) => `'${f}'`).join(", ")}`);

@@ -26,8 +26,7 @@ module.exports = __toCommonJS(fileHandlers_exports);
 var import_validation = require("../validation");
 const MAX_PAGE_SIZE = 1e3;
 function handleList(drive, log, message) {
-  var _a;
-  const data = (_a = message.message) != null ? _a : {};
+  const data = message.message ?? {};
   try {
     const pageSize = (0, import_validation.optionalPositiveInt)(data.pageSize, "pageSize", MAX_PAGE_SIZE);
     return drive.list(data.folder, data.alias, {
@@ -42,8 +41,7 @@ function handleList(drive, log, message) {
   }
 }
 function handleSearch(drive, log, message) {
-  var _a;
-  const data = (_a = message.message) != null ? _a : {};
+  const data = message.message ?? {};
   const { name, mimeType, modifiedAfter, folder, alias, query } = data;
   if (!name && !mimeType && !modifiedAfter && !folder && !alias && !query) {
     log.error(
@@ -71,8 +69,7 @@ function handleSearch(drive, log, message) {
   }
 }
 function handleGetInfo(drive, log, message) {
-  var _a;
-  const data = (_a = message.message) != null ? _a : {};
+  const data = message.message ?? {};
   if (!data.fileId) {
     log.error("Missing parameter for getInfo: 'fileId'");
     return Promise.reject(new Error("Missing parameters for getInfo"));

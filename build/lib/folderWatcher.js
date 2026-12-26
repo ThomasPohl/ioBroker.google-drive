@@ -33,9 +33,8 @@ function toStateKey(value) {
   return value.trim().replace(/[^\p{Ll}\p{Lu}\p{Nd}_-]+/gu, "_").replace(/^_+|_+$/g, "");
 }
 function buildWatchTargets(config, log) {
-  var _a, _b;
   const targets = [];
-  for (const folder of (_a = config.folders) != null ? _a : []) {
+  for (const folder of config.folders ?? []) {
     if (!folder.watch || !folder.folderId) {
       continue;
     }
@@ -49,7 +48,7 @@ function buildWatchTargets(config, log) {
       log.warn(`Folder ${folderId} is not watched: another watched folder already uses the state ID ${key}`);
       continue;
     }
-    targets.push({ key, folderId, alias: (_b = folder.alias) != null ? _b : "" });
+    targets.push({ key, folderId, alias: folder.alias ?? "" });
   }
   return targets;
 }
@@ -73,6 +72,11 @@ class FolderWatcher {
     this.writeState = writeState;
     this.now = now;
   }
+  drive;
+  log;
+  targets;
+  writeState;
+  now;
   pageToken;
   /** File IDs per state key from the last listing */
   snapshots = /* @__PURE__ */ new Map();
@@ -98,7 +102,7 @@ class FolderWatcher {
       const { changes, newStartPageToken } = await this.drive.listChanges(this.pageToken);
       const affected = this.targets.filter((target) => {
         const known = this.snapshots.get(target.key);
-        return changes.some((c) => c.parents.includes(target.folderId) || (known == null ? void 0 : known.has(c.fileId)));
+        return changes.some((c) => c.parents.includes(target.folderId) || known?.has(c.fileId));
       });
       for (const target of affected) {
         await this.refresh(target, true);

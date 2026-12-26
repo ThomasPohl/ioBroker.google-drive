@@ -59,6 +59,9 @@ class DriveUtils {
     this.fileStorage = fileStorage;
     this.client = new import_googleClient.GoogleClient(config);
   }
+  config;
+  log;
+  fileStorage;
   client;
   init() {
     return this.client.getDriveClient();
@@ -70,30 +73,28 @@ class DriveUtils {
    * @param alias configured folder alias
    */
   resolveFolderId(folder, alias) {
-    var _a;
     if (folder) {
       return (0, import_validation.parseDriveId)(folder);
     }
-    const folders = (_a = this.config.folders) != null ? _a : [];
+    const folders = this.config.folders ?? [];
     if (alias) {
       const entry = folders.find((f) => f.alias === alias);
-      if (entry == null ? void 0 : entry.folderId) {
+      if (entry?.folderId) {
         return (0, import_validation.parseDriveId)(entry.folderId);
       }
       throw new Error(`No folder configured for alias ${alias}`);
     }
     const defaultFolder = folders.find((f) => f.isDefault);
-    if (defaultFolder == null ? void 0 : defaultFolder.folderId) {
+    if (defaultFolder?.folderId) {
       return (0, import_validation.parseDriveId)(defaultFolder.folderId);
     }
     throw new Error("No folder given and no default folder configured");
   }
   /** Checks the credentials with about.get and returns the email address Google reports for them. */
   async checkConnection() {
-    var _a, _b;
     try {
       const res = await this.init().about.get({ fields: "user(emailAddress)" });
-      return (_b = (_a = res.data.user) == null ? void 0 : _a.emailAddress) != null ? _b : "";
+      return res.data.user?.emailAddress ?? "";
     } catch (error) {
       throw (0, import_errors.wrapGoogleError)("Cannot connect to Google Drive", error);
     }
@@ -146,19 +147,18 @@ class DriveUtils {
     return this.runQuery(clauses.join(" and "), criteria, "Error while searching files");
   }
   async runQuery(q, options, errorText) {
-    var _a, _b;
     this.log.debug(`Drive query: ${q}`);
     try {
       const res = await this.init().files.list({
         q,
-        pageSize: (_a = options.pageSize) != null ? _a : DEFAULT_PAGE_SIZE,
+        pageSize: options.pageSize ?? DEFAULT_PAGE_SIZE,
         pageToken: options.pageToken,
         fields: `nextPageToken,files(${FILE_FIELDS})`,
         orderBy: "folder,name",
         supportsAllDrives: true,
         includeItemsFromAllDrives: true
       });
-      const result = { files: ((_b = res.data.files) != null ? _b : []).map(toFileInfo) };
+      const result = { files: (res.data.files ?? []).map(toFileInfo) };
       if (res.data.nextPageToken) {
         result.nextPageToken = res.data.nextPageToken;
       }
@@ -256,7 +256,6 @@ class DriveUtils {
    * @param options target name, folder or alias, MIME type, overwrite and storage of source
    */
   async upload(source, options = {}) {
-    var _a, _b, _c;
     const folderId = this.resolveFolderId(options.folder, options.alias);
     const name = options.name || import_node_path.default.posix.basename(source.replace(/\\/g, "/"));
     const mimeType = options.mimeType || "application/octet-stream";
@@ -284,7 +283,7 @@ class DriveUtils {
           supportsAllDrives: true,
           includeItemsFromAllDrives: true
         });
-        existingId = (_c = (_b = (_a = existing.data.files) == null ? void 0 : _a[0]) == null ? void 0 : _b.id) != null ? _c : void 0;
+        existingId = existing.data.files?.[0]?.id ?? void 0;
       }
       body = content ? import_node_stream.Readable.from(content) : import_node_fs.default.createReadStream(source);
       const media = { mimeType, body };
@@ -307,7 +306,7 @@ class DriveUtils {
       this.log.debug(`Uploaded ${name} to folder ${folderId}`);
       return toUploadResult(res.data, name, false);
     } catch (error) {
-      body == null ? void 0 : body.destroy();
+      body?.destroy();
       throw (0, import_errors.wrapGoogleError)("Error while uploading file", error);
     }
   }
@@ -329,7 +328,6 @@ class DriveUtils {
    * @param pageToken token from getStartPageToken or the newStartPageToken of the previous call
    */
   async listChanges(pageToken) {
-    var _a, _b, _c, _d;
     const changes = [];
     let token = pageToken;
     try {
@@ -342,16 +340,16 @@ class DriveUtils {
           includeItemsFromAllDrives: true,
           supportsAllDrives: true
         });
-        for (const change of (_a = res.data.changes) != null ? _a : []) {
+        for (const change of res.data.changes ?? []) {
           if (change.fileId) {
-            changes.push({ fileId: change.fileId, parents: (_c = (_b = change.file) == null ? void 0 : _b.parents) != null ? _c : [] });
+            changes.push({ fileId: change.fileId, parents: change.file?.parents ?? [] });
           }
         }
         if (res.data.nextPageToken) {
           token = res.data.nextPageToken;
           continue;
         }
-        return { changes, newStartPageToken: (_d = res.data.newStartPageToken) != null ? _d : token };
+        return { changes, newStartPageToken: res.data.newStartPageToken ?? token };
       }
     } catch (error) {
       throw (0, import_errors.wrapGoogleError)("Error while reading changes", error);
@@ -449,13 +447,12 @@ class DriveUtils {
    * @param alias configured alias of the target folder, used when folder is empty
    */
   async move(fileId, folder, alias) {
-    var _a;
     const targetId = this.resolveFolderId(folder, alias);
     const id = (0, import_validation.parseDriveId)(fileId);
     const drive = this.init();
     try {
       const current = await drive.files.get({ fileId: id, fields: "parents", supportsAllDrives: true });
-      const removeParents = ((_a = current.data.parents) != null ? _a : []).filter((p) => p !== targetId).join(",");
+      const removeParents = (current.data.parents ?? []).filter((p) => p !== targetId).join(",");
       const res = await drive.files.update({
         fileId: id,
         addParents: targetId,
@@ -515,11 +512,10 @@ class DriveUtils {
   }
 }
 function toFileInfo(file) {
-  var _a, _b, _c;
-  const mimeType = (_a = file.mimeType) != null ? _a : "";
+  const mimeType = file.mimeType ?? "";
   const info = {
-    id: (_b = file.id) != null ? _b : "",
-    name: (_c = file.name) != null ? _c : "",
+    id: file.id ?? "",
+    name: file.name ?? "",
     mimeType,
     isFolder: mimeType === import_exportFormats.FOLDER_MIME_TYPE
   };
@@ -550,17 +546,15 @@ function toFileInfo(file) {
   return info;
 }
 function toUploadResult(file, name, updated) {
-  var _a, _b;
-  const result = { id: (_a = file.id) != null ? _a : "", name: (_b = file.name) != null ? _b : name, updated };
+  const result = { id: file.id ?? "", name: file.name ?? name, updated };
   if (file.webViewLink) {
     result.webViewLink = file.webViewLink;
   }
   return result;
 }
 function googleAppsType(mimeType) {
-  var _a;
   const type = mimeType.substring(import_exportFormats.GOOGLE_APPS_MIME_PREFIX.length);
-  return (_a = { document: "Docs", spreadsheet: "Sheets", presentation: "Slides", drawing: "Drawings" }[type]) != null ? _a : type;
+  return { document: "Docs", spreadsheet: "Sheets", presentation: "Slides", drawing: "Drawings" }[type] ?? type;
 }
 function resolveExportFormat(format) {
   const key = format.trim().toLowerCase().replace(/^\./, "");
@@ -570,7 +564,7 @@ function resolveExportFormat(format) {
   }
   if (key.includes("/")) {
     const byMime = Object.values(import_exportFormats.EXPORT_FORMATS).find((f) => f.mimeType === key);
-    return byMime != null ? byMime : { mimeType: format.trim(), extension: "" };
+    return byMime ?? { mimeType: format.trim(), extension: "" };
   }
   throw new Error(`Unknown export format ${format}. Supported: ${Object.keys(import_exportFormats.EXPORT_FORMATS).join(", ")}`);
 }

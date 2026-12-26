@@ -108,8 +108,7 @@ class GoogleDrive extends utils.Adapter {
    * @param interval poll interval in milliseconds
    */
   async pollFolders(interval) {
-    var _a;
-    await ((_a = this.watcher) == null ? void 0 : _a.poll());
+    await this.watcher?.poll();
     if (this.unloaded) {
       return;
     }
@@ -201,7 +200,6 @@ class GoogleDrive extends utils.Adapter {
    * @param obj The message object
    */
   onMessage(obj) {
-    var _a;
     if (typeof obj !== "object" || !obj) {
       return;
     }
@@ -229,7 +227,7 @@ class GoogleDrive extends utils.Adapter {
       reply({ error: `${command} is not allowed: the instance is set to read only` });
       return;
     }
-    const message = { ...obj, message: (_a = obj.message) != null ? _a : {} };
+    const message = { ...obj, message: obj.message ?? {} };
     entry.handler(this.drive, this.log, message).then((result) => reply(result)).catch((error) => {
       this.log.error(`Cannot ${obj.command}: ${error}`);
       reply({ error: error.message });

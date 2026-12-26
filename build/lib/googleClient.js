@@ -33,6 +33,7 @@ class GoogleClient {
   constructor(config) {
     this.config = config;
   }
+  config;
   driveClient = null;
   /** The OAuth scope the client requests: drive.readonly in read-only mode, otherwise drive */
   getScope() {

@@ -147,7 +147,7 @@ lines.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.1.0 (2026-12-26)
 * (Thomas Pohl) Initial version: commands `help`, `list`, `search`, `getInfo`, `download`, `export` and `upload`
 * (Thomas Pohl) Commands `createFolder`, `rename`, `move`, `copy` and `trash`
 * (Thomas Pohl) `download`, `export` and `upload` can use the ioBroker file storage (`storage: 'iobroker'`)

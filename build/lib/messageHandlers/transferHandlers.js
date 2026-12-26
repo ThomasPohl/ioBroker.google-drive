@@ -53,8 +53,7 @@ function rejectWith(log, error) {
   return Promise.reject(err);
 }
 function handleDownload(drive, log, message) {
-  var _a;
-  const data = (_a = message.message) != null ? _a : {};
+  const data = message.message ?? {};
   if (!data.fileId || !data.target) {
     log.error("Missing parameters for download: 'fileId', 'target'");
     return Promise.reject(new Error("Missing parameters for download"));
@@ -68,8 +67,7 @@ function handleDownload(drive, log, message) {
   return drive.download(String(data.fileId), String(data.target), storage);
 }
 function handleExport(drive, log, message) {
-  var _a;
-  const data = (_a = message.message) != null ? _a : {};
+  const data = message.message ?? {};
   if (!data.fileId || !data.format || !data.target) {
     log.error("Missing parameters for export: 'fileId', 'format', 'target'");
     return Promise.reject(new Error("Missing parameters for export"));
@@ -83,8 +81,7 @@ function handleExport(drive, log, message) {
   return drive.exportFile(String(data.fileId), String(data.format), String(data.target), storage);
 }
 function handleUpload(drive, log, message) {
-  var _a, _b, _c;
-  const data = (_a = message.message) != null ? _a : {};
+  const data = message.message ?? {};
   const source = data.source;
   if (!source) {
     log.error("Missing parameter for upload: 'source'");
@@ -109,8 +106,8 @@ function handleUpload(drive, log, message) {
     }
   }
   return drive.upload(String(source), {
-    name: (_b = (0, import_validation.preferValue)(data.name, data.target)) != null ? _b : void 0,
-    folder: (_c = (0, import_validation.preferValue)(data.folder, data.parentFolder)) != null ? _c : void 0,
+    name: (0, import_validation.preferValue)(data.name, data.target) ?? void 0,
+    folder: (0, import_validation.preferValue)(data.folder, data.parentFolder) ?? void 0,
     alias: data.alias,
     mimeType: data.mimeType,
     overwrite: data.overwrite === true,
