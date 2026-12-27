@@ -1,8 +1,13 @@
-# No dot-directories except github/vscode
+# No dot-directories except github/vscode/devcontainer/claude
 .*/
 !.vscode/
 !.github/
 !.devcontainer/
+!.claude/
+
+# Claude Code: the project skills are tracked, local files are not
+.claude/settings.local.json
+.claude/worktrees/
 
 *.code-workspace
 node_modules
