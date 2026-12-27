@@ -149,7 +149,7 @@ lines.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-12-27)
 * (Thomas Pohl) Unknown commands are answered with `{ error }`; command names such as `constructor` no longer crash the instance
 * (Thomas Pohl) Requests to Google have a timeout
 * (Thomas Pohl) Replaced `googleapis` with the much smaller `@googleapis/drive`
