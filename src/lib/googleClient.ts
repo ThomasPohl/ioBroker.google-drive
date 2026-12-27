@@ -4,6 +4,11 @@ import type { drive_v3 } from 'googleapis';
 export const SCOPE_DRIVE = 'https://www.googleapis.com/auth/drive';
 export const SCOPE_DRIVE_READONLY = 'https://www.googleapis.com/auth/drive.readonly';
 
+/** Timeout of a request to Google in milliseconds; googleapis itself has none */
+export const REQUEST_TIMEOUT_MS = 30_000;
+/** Timeout of requests that transfer file content; it covers the whole transfer, so it is much longer */
+export const TRANSFER_TIMEOUT_MS = 60 * 60_000;
+
 /**
  * Creates the authenticated Google Drive client for the configured service account.
  */
@@ -31,8 +36,10 @@ export class GoogleClient {
                 // drive.file would only cover files this adapter created itself, not folders shared with the
                 // service account, so the adapter uses drive (or drive.readonly).
                 scopes: [this.getScope()],
+                // also covers the token request
+                clientOptions: { transporterOptions: { timeout: REQUEST_TIMEOUT_MS } },
             });
-            this.driveClient = google.drive({ version: 'v3', auth });
+            this.driveClient = google.drive({ version: 'v3', auth, timeout: REQUEST_TIMEOUT_MS });
         }
         return this.driveClient;
     }

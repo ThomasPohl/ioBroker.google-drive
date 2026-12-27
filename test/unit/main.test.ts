@@ -22,6 +22,8 @@ describe('GoogleDrive adapter', () => {
         instance.extendObject = sinon.stub().resolves();
         instance.getAdapterObjectsAsync = sinon.stub().resolves({});
         instance.delObjectAsync = sinon.stub().resolves();
+        instance.watchTargets = [];
+        instance.googleConnected = false;
         instance.setTimeout = sinon.stub().returns({ timer: 1 });
         instance.clearTimeout = sinon.stub();
         return instance;
@@ -55,6 +57,35 @@ describe('GoogleDrive adapter', () => {
         const instance = createInstance();
         instance.onMessage({ command: 'unknown', message: {}, from: '', callback: undefined });
         expect(log.warn.calledWithMatch('unknown command')).to.be.true;
+    });
+
+    it('answers unknown commands and inherited property names with {error}', () => {
+        const instance = createInstance();
+        for (const command of ['lst', 'constructor', 'toString', '__proto__']) {
+            instance.onMessage({ command, message: {}, from: 'js', callback: { id: 1 } });
+            expect(instance.sendTo.lastCall.args[2]).to.deep.equal({ error: `Unknown command: ${command}` });
+        }
+        expect(instance.sendTo.callCount).to.equal(4);
+    });
+
+    it('checks the connection after a failed command', async () => {
+        const drive = {
+            getInfo: sinon.stub().rejects(new Error('offline')),
+            checkConnection: sinon.stub().resolves('sa'),
+        };
+        const instance = createInstance({}, drive);
+        instance.googleConnected = true;
+        const send = async (): Promise<void> => {
+            instance.onMessage({ command: 'getInfo', message: { fileId: 'f' }, from: 'js', callback: { id: 1 } });
+            await flush();
+        };
+        await send();
+        expect(drive.checkConnection.calledOnce).to.be.true;
+        expect(instance.setState.called).to.be.false;
+        drive.checkConnection.rejects(new Error('offline'));
+        await send();
+        expect(instance.setState.calledOnceWith('info.connection', false, true)).to.be.true;
+        expect(instance.setTimeout.calledOnce).to.be.true;
     });
 
     it('dispatches a command and returns the result', async () => {
@@ -112,6 +143,29 @@ describe('GoogleDrive adapter', () => {
         expect(log.error.calledWith('Cannot connect to Google Drive: invalid_grant')).to.be.true;
     });
 
+    it('retries the connection with a growing delay and starts the watch once', async () => {
+        const instance = createInstance({ folders: [{ alias: 'scans', folderId: 'x', watch: true }] });
+        const check = sinon.stub(DriveUtils.prototype, 'checkConnection').rejects(new Error('offline'));
+        sinon.stub(DriveUtils.prototype, 'getStartPageToken').resolves('1');
+        sinon.stub(DriveUtils.prototype, 'listAll').resolves([]);
+        await instance.onReady();
+        for (let i = 0; i < 3; i++) {
+            instance.setTimeout.lastCall.args[0]();
+            await flush();
+        }
+        const delays = instance.setTimeout.getCalls().map((c: any) => c.args[1]);
+        expect(delays).to.deep.equal([60_000, 120_000, 240_000, 300_000]);
+        expect(log.error.calledOnce).to.be.true;
+        check.resolves('sa');
+        instance.setTimeout.lastCall.args[0]();
+        await flush();
+        expect(instance.setState.calledWith('info.connection', true, true)).to.be.true;
+        expect(instance.setState.calledWith('folders.scans.fileCount', 0, true)).to.be.true;
+        const watcher = instance.watcher;
+        await instance.connect();
+        expect(instance.watcher).to.equal(watcher);
+    });
+
     it('warns and stays disconnected without credentials', async () => {
         const instance = createInstance({ privateKey: '' });
         await instance.onReady();
@@ -166,8 +220,35 @@ describe('GoogleDrive adapter', () => {
             expect(instance.extendObject.firstCall.args[1].native).to.deep.equal({ folderId: 'folderScans' });
             const deleted = instance.delObjectAsync.getCalls().map((c: any) => c.args[0]);
             expect(deleted).to.deep.equal(['google-drive.0.folders.old', 'google-drive.0.folders.old.fileCount']);
-            // no connection: no polling
-            expect(instance.setTimeout.called).to.be.false;
+            // no connection: no polling, only the next connection attempt is scheduled
+            expect(instance.watcher).to.be.undefined;
+            expect(instance.setTimeout.calledOnce).to.be.true;
+        });
+
+        it('keeps states with custom settings of folders no longer watched', async () => {
+            const instance = createInstance();
+            instance.getAdapterObjectsAsync.resolves({
+                'google-drive.0.folders.old': { common: {} },
+                'google-drive.0.folders.old.fileCount': { common: { custom: { 'history.0': { enabled: true } } } },
+                'google-drive.0.folders.old.newFiles': { common: { custom: {} } },
+            });
+            await instance.syncWatchObjects([]);
+            const deleted = instance.delObjectAsync.getCalls().map((c: any) => c.args[0]);
+            expect(deleted).to.deep.equal(['google-drive.0.folders.old.newFiles']);
+            expect(log.warn.calledOnceWithMatch('folders.old.fileCount')).to.be.true;
+        });
+
+        it('sets info.connection to false when polling fails because Google is unreachable', async () => {
+            const instance = createInstance(watchConfig);
+            const check = sinon.stub(DriveUtils.prototype, 'checkConnection').resolves('sa');
+            const token = sinon.stub(DriveUtils.prototype, 'getStartPageToken').rejects(new Error('not found'));
+            await instance.onReady();
+            // only the poll failed, the connection check still works
+            expect(instance.setState.lastCall.args).to.deep.equal(['info.connection', true, true]);
+            token.rejects(new Error('offline'));
+            check.rejects(new Error('offline'));
+            await instance.pollFolders(120_000);
+            expect(instance.setState.lastCall.args).to.deep.equal(['info.connection', false, true]);
         });
 
         it('polls after a successful connection and schedules the next poll', async () => {

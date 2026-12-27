@@ -203,7 +203,7 @@ class DriveUtils {
     try {
       const res = await this.init().files.get(
         { fileId: info.id, alt: "media", supportsAllDrives: true },
-        { responseType: "stream" }
+        { responseType: "stream", timeout: import_googleClient.TRANSFER_TIMEOUT_MS }
       );
       const size = await writer.write(res.data);
       this.log.debug(`Downloaded ${info.name} to ${writer.path}`);
@@ -233,7 +233,7 @@ class DriveUtils {
     try {
       const res = await this.init().files.export(
         { fileId: info.id, mimeType: exportFormat.mimeType },
-        { responseType: "stream" }
+        { responseType: "stream", timeout: import_googleClient.TRANSFER_TIMEOUT_MS }
       );
       const size = await writer.write(res.data);
       this.log.debug(`Exported ${info.name} as ${exportFormat.mimeType} to ${writer.path}`);
@@ -288,21 +288,27 @@ class DriveUtils {
       body = content ? import_node_stream.Readable.from(content) : import_node_fs.default.createReadStream(source);
       const media = { mimeType, body };
       if (existingId) {
-        const res2 = await drive.files.update({
-          fileId: existingId,
-          media,
-          fields: "id,name,webViewLink",
-          supportsAllDrives: true
-        });
+        const res2 = await drive.files.update(
+          {
+            fileId: existingId,
+            media,
+            fields: "id,name,webViewLink",
+            supportsAllDrives: true
+          },
+          { timeout: import_googleClient.TRANSFER_TIMEOUT_MS }
+        );
         this.log.debug(`Overwrote ${name} in folder ${folderId}`);
         return toUploadResult(res2.data, name, true);
       }
-      const res = await drive.files.create({
-        requestBody: { name, parents: [folderId] },
-        media,
-        fields: "id,name,webViewLink",
-        supportsAllDrives: true
-      });
+      const res = await drive.files.create(
+        {
+          requestBody: { name, parents: [folderId] },
+          media,
+          fields: "id,name,webViewLink",
+          supportsAllDrives: true
+        },
+        { timeout: import_googleClient.TRANSFER_TIMEOUT_MS }
+      );
       this.log.debug(`Uploaded ${name} to folder ${folderId}`);
       return toUploadResult(res.data, name, false);
     } catch (error) {

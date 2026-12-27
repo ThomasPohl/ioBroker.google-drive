@@ -39,6 +39,8 @@ Add a public `async` method to `DriveUtils` in `src/lib/drive.ts`:
 - resolve folders with `resolveFolderId(folder, alias)` and IDs with `parseDriveId()` so URLs work;
 - escape values in Drive queries with `escapeQueryValue()`;
 - write files through `prepareTarget(target, fileName, storage)`, which handles the host (`resolveTargetPath()`, `writeStream()`) and the ioBroker file storage (`resolveIoBrokerTarget()`, `FileStorage.writeFile`);
+- pass `{ timeout: TRANSFER_TIMEOUT_MS }` when file content is transferred; all other calls use the default timeout of
+  `googleClient.ts`;
 - reject with `wrapGoogleError('<readable operation>', error)`;
 - contain no adapter dispatch code.
 

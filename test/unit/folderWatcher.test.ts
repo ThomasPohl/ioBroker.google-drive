@@ -25,6 +25,7 @@ describe('folderWatcher', () => {
                     { alias: '', folderId: 'idNoAlias', watch: true },
                     { alias: 'reports', folderId: 'idReports' },
                     { alias: 'scans', folderId: 'idOther', watch: true },
+                    { alias: 'Scans', folderId: 'idCase', watch: true },
                 ],
             },
             log,
@@ -33,7 +34,7 @@ describe('folderWatcher', () => {
             { key: 'scans', folderId: 'idScans', alias: 'scans' },
             { key: 'idNoAlias', folderId: 'idNoAlias', alias: '' },
         ]);
-        expect(log.warn.calledOnce).to.be.true;
+        expect(log.warn.calledTwice).to.be.true;
     });
 
     it('pollIntervalMs has a default and a minimum', () => {
@@ -41,6 +42,7 @@ describe('folderWatcher', () => {
         expect(pollIntervalMs(10)).to.equal(600_000);
         expect(pollIntervalMs(0.2)).to.equal(60_000);
         expect(pollIntervalMs('abc')).to.equal(300_000);
+        expect(pollIntervalMs(40_000)).to.equal(86_400_000);
     });
 
     describe('FolderWatcher', () => {

@@ -102,7 +102,9 @@ The service account only sees files and folders that are shared with its email a
 The folder ID is the last part of the folder URL: `https://drive.google.com/drive/folders/FOLDER_ID`. Commands also
 accept the whole URL.
 
-At start the adapter checks the credentials with Google and sets `info.connection` to `true` when they work.
+At start the adapter checks the credentials with Google and sets `info.connection` to `true` when they work. When
+Google cannot be reached, it tries again after one minute, later every five minutes. When a command or the folder watch
+fails, the adapter checks the connection again and updates `info.connection`.
 
 ### Scope
 
@@ -147,6 +149,14 @@ lines.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (Thomas Pohl) Unknown commands are answered with `{ error }`; command names such as `constructor` no longer crash the instance
+* (Thomas Pohl) Requests to Google have a timeout
+* (Thomas Pohl) The adapter reconnects on its own, and `info.connection` follows the real connection
+* (Thomas Pohl) States of folders that are no longer watched are kept when they have custom settings (e.g. history)
+* (Thomas Pohl) Aliases of watched folders that differ only in upper and lower case are rejected; the poll interval is limited to 1440 minutes
+* (Thomas Pohl) Added the objects `info` and `folders` and the missing translations of `info.connection`
+
 ### 0.1.0 (2026-12-26)
 * (Thomas Pohl) Initial version: commands `help`, `list`, `search`, `getInfo`, `download`, `export` and `upload`
 * (Thomas Pohl) Commands `createFolder`, `rename`, `move`, `copy` and `trash`

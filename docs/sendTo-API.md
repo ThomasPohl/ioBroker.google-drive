@@ -31,7 +31,8 @@ sendTo('google-drive.<instance>', <command>, <message>[, callback]);
 | `trash`    | Move a file or folder to the trash                 | `fileId`                                                                                   | file object (`trashed: true`) |
 | `help`     | Describe all commands for AI agents                | none (`{}`)                                                                                | `{ help, commands }`       |
 
-On failure, every command calls the callback with `{ error: string }`. Check `result.error` first.
+On failure, every command calls the callback with `{ error: string }`; an unknown command does so too. Check
+`result.error` first.
 
 `upload`, `createFolder`, `rename`, `move`, `copy` and `trash` change Google Drive. When the instance is set to
 **read only**, they answer `{ error: '<command> is not allowed: the instance is set to read only' }`.
@@ -52,6 +53,7 @@ On failure, every command calls the callback with `{ error: string }`. Check `re
 
   Missing directories are created; an existing file is overwritten.
 - All requests set `supportsAllDrives`, so files in shared drives work.
+- Requests time out after 30 seconds; the transfer of file content (`download`, `export`, `upload`) after one hour.
 
 ## File object
 

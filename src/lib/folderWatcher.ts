@@ -14,6 +14,7 @@ export type StateWriter = (id: string, value: ioBroker.StateValue) => Promise<un
 
 export const DEFAULT_POLL_INTERVAL_MINUTES = 5;
 export const MIN_POLL_INTERVAL_MINUTES = 1;
+export const MAX_POLL_INTERVAL_MINUTES = 1440;
 
 /**
  * Turns an alias into a part of a state ID: letters, digits, _ and -; everything else becomes _.
@@ -29,7 +30,7 @@ export function toStateKey(value: string): string {
 
 /**
  * Returns the folders of the configuration that have watch enabled. The state key is the alias, or the folder ID
- * without alias; a folder whose key is already taken is skipped with a warning.
+ * without alias; a folder whose key is already taken (ignoring upper and lower case) is skipped with a warning.
  *
  * @param config adapter configuration
  * @param log adapter logger
@@ -46,7 +47,7 @@ export function buildWatchTargets(config: ioBroker.AdapterConfig, log: ioBroker.
             log.warn(`Folder ${folderId} is not watched: its alias gives no valid state ID`);
             continue;
         }
-        if (targets.some(t => t.key === key)) {
+        if (targets.some(t => t.key.toLowerCase() === key.toLowerCase())) {
             log.warn(`Folder ${folderId} is not watched: another watched folder already uses the state ID ${key}`);
             continue;
         }
@@ -56,14 +57,14 @@ export function buildWatchTargets(config: ioBroker.AdapterConfig, log: ioBroker.
 }
 
 /**
- * Returns the poll interval in milliseconds; at least one minute, default five minutes.
+ * Returns the poll interval in milliseconds; at least one minute, at most one day, default five minutes.
  *
  * @param minutes configured interval in minutes
  */
 export function pollIntervalMs(minutes: unknown): number {
     const value = Number(minutes);
     const safe = Number.isFinite(value) && value > 0 ? value : DEFAULT_POLL_INTERVAL_MINUTES;
-    return Math.max(MIN_POLL_INTERVAL_MINUTES, safe) * 60_000;
+    return Math.min(MAX_POLL_INTERVAL_MINUTES, Math.max(MIN_POLL_INTERVAL_MINUTES, safe)) * 60_000;
 }
 
 /**
@@ -95,10 +96,12 @@ export class FolderWatcher {
     /**
      * Polls once. The first call (and the first call after an error) takes a new start token and lists every
      * watched folder; later calls only list folders that the changes feed mentions. Errors are logged, not thrown.
+     *
+     * @returns false when a request failed
      */
-    public async poll(): Promise<void> {
+    public async poll(): Promise<boolean> {
         if (this.running || this.targets.length === 0) {
-            return;
+            return true;
         }
         this.running = true;
         try {
@@ -108,7 +111,7 @@ export class FolderWatcher {
                     await this.refresh(target, false);
                 }
                 this.pageToken = token;
-                return;
+                return true;
             }
             const { changes, newStartPageToken } = await this.drive.listChanges(this.pageToken);
             const affected = this.targets.filter(target => {
@@ -119,10 +122,12 @@ export class FolderWatcher {
                 await this.refresh(target, true);
             }
             this.pageToken = newStartPageToken;
+            return true;
         } catch (error) {
             // Start over with a new token next time; the snapshots stay, so new files are still found.
             this.pageToken = undefined;
             this.log.warn(`Folder watch failed: ${error instanceof Error ? error.message : String(error)}`);
+            return false;
         } finally {
             this.running = false;
         }
