@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
-import type { drive_v3 } from 'googleapis';
-import { GoogleClient } from './googleClient';
+import type { drive_v3 } from '@googleapis/drive';
+import { GoogleClient, TRANSFER_TIMEOUT_MS } from './googleClient';
 import { wrapGoogleError } from './errors';
 import { EXPORT_FORMATS, FOLDER_MIME_TYPE, GOOGLE_APPS_MIME_PREFIX } from './exportFormats';
 import { escapeQueryValue, parseDriveId, sanitizeFileName } from './validation';
@@ -281,7 +281,7 @@ export class DriveUtils {
         try {
             const res = await this.init().files.get(
                 { fileId: info.id, alt: 'media', supportsAllDrives: true },
-                { responseType: 'stream' },
+                { responseType: 'stream', timeout: TRANSFER_TIMEOUT_MS },
             );
             const size = await writer.write(res.data);
             this.log.debug(`Downloaded ${info.name} to ${writer.path}`);
@@ -317,7 +317,7 @@ export class DriveUtils {
         try {
             const res = await this.init().files.export(
                 { fileId: info.id, mimeType: exportFormat.mimeType },
-                { responseType: 'stream' },
+                { responseType: 'stream', timeout: TRANSFER_TIMEOUT_MS },
             );
             const size = await writer.write(res.data);
             this.log.debug(`Exported ${info.name} as ${exportFormat.mimeType} to ${writer.path}`);
@@ -373,21 +373,27 @@ export class DriveUtils {
             body = content ? Readable.from(content) : fs.createReadStream(source);
             const media = { mimeType, body };
             if (existingId) {
-                const res = await drive.files.update({
-                    fileId: existingId,
-                    media,
-                    fields: 'id,name,webViewLink',
-                    supportsAllDrives: true,
-                });
+                const res = await drive.files.update(
+                    {
+                        fileId: existingId,
+                        media,
+                        fields: 'id,name,webViewLink',
+                        supportsAllDrives: true,
+                    },
+                    { timeout: TRANSFER_TIMEOUT_MS },
+                );
                 this.log.debug(`Overwrote ${name} in folder ${folderId}`);
                 return toUploadResult(res.data, name, true);
             }
-            const res = await drive.files.create({
-                requestBody: { name, parents: [folderId] },
-                media,
-                fields: 'id,name,webViewLink',
-                supportsAllDrives: true,
-            });
+            const res = await drive.files.create(
+                {
+                    requestBody: { name, parents: [folderId] },
+                    media,
+                    fields: 'id,name,webViewLink',
+                    supportsAllDrives: true,
+                },
+                { timeout: TRANSFER_TIMEOUT_MS },
+            );
             this.log.debug(`Uploaded ${name} to folder ${folderId}`);
             return toUploadResult(res.data, name, false);
         } catch (error) {

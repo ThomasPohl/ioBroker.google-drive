@@ -115,6 +115,46 @@
   "objects": [],
   "instanceObjects": [
     {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Information",
+          "de": "Informationen",
+          "ru": "Информация",
+          "pt": "Informações",
+          "nl": "Informatie",
+          "fr": "Informations",
+          "it": "Informazioni",
+          "es": "Información",
+          "pl": "Informacje",
+          "uk": "Інформація",
+          "zh-cn": "信息"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "folders",
+      "type": "folder",
+      "common": {
+        "name": {
+          "en": "Watched folders",
+          "de": "Überwachte Ordner",
+          "ru": "Отслеживаемые папки",
+          "pt": "Pastas monitoradas",
+          "nl": "Bewaakte mappen",
+          "fr": "Dossiers surveillés",
+          "it": "Cartelle monitorate",
+          "es": "Carpetas supervisadas",
+          "pl": "Obserwowane foldery",
+          "uk": "Відстежувані папки",
+          "zh-cn": "监视的文件夹"
+        }
+      },
+      "native": {}
+    },
+    {
       "_id": "info.connection",
       "type": "state",
       "common": {
@@ -127,7 +167,9 @@
           "fr": "Connecté au serveur Google",
           "it": "Collegato al server Google",
           "es": "Conectado al servidor Google",
-          "pl": "Łączy się z serwerem Google"
+          "pl": "Łączy się z serwerem Google",
+          "uk": "Підключено до сервера Google",
+          "zh-cn": "已连接到 Google 服务器"
         },
         "type": "boolean",
         "role": "indicator.connected",

@@ -20,6 +20,7 @@ var folderWatcher_exports = {};
 __export(folderWatcher_exports, {
   DEFAULT_POLL_INTERVAL_MINUTES: () => DEFAULT_POLL_INTERVAL_MINUTES,
   FolderWatcher: () => FolderWatcher,
+  MAX_POLL_INTERVAL_MINUTES: () => MAX_POLL_INTERVAL_MINUTES,
   MIN_POLL_INTERVAL_MINUTES: () => MIN_POLL_INTERVAL_MINUTES,
   buildWatchTargets: () => buildWatchTargets,
   pollIntervalMs: () => pollIntervalMs,
@@ -29,6 +30,7 @@ module.exports = __toCommonJS(folderWatcher_exports);
 var import_validation = require("./validation");
 const DEFAULT_POLL_INTERVAL_MINUTES = 5;
 const MIN_POLL_INTERVAL_MINUTES = 1;
+const MAX_POLL_INTERVAL_MINUTES = 1440;
 function toStateKey(value) {
   return value.trim().replace(/[^\p{Ll}\p{Lu}\p{Nd}_-]+/gu, "_").replace(/^_+|_+$/g, "");
 }
@@ -44,7 +46,7 @@ function buildWatchTargets(config, log) {
       log.warn(`Folder ${folderId} is not watched: its alias gives no valid state ID`);
       continue;
     }
-    if (targets.some((t) => t.key === key)) {
+    if (targets.some((t) => t.key.toLowerCase() === key.toLowerCase())) {
       log.warn(`Folder ${folderId} is not watched: another watched folder already uses the state ID ${key}`);
       continue;
     }
@@ -55,7 +57,7 @@ function buildWatchTargets(config, log) {
 function pollIntervalMs(minutes) {
   const value = Number(minutes);
   const safe = Number.isFinite(value) && value > 0 ? value : DEFAULT_POLL_INTERVAL_MINUTES;
-  return Math.max(MIN_POLL_INTERVAL_MINUTES, safe) * 6e4;
+  return Math.min(MAX_POLL_INTERVAL_MINUTES, Math.max(MIN_POLL_INTERVAL_MINUTES, safe)) * 6e4;
 }
 class FolderWatcher {
   /**
@@ -84,10 +86,12 @@ class FolderWatcher {
   /**
    * Polls once. The first call (and the first call after an error) takes a new start token and lists every
    * watched folder; later calls only list folders that the changes feed mentions. Errors are logged, not thrown.
+   *
+   * @returns false when a request failed
    */
   async poll() {
     if (this.running || this.targets.length === 0) {
-      return;
+      return true;
     }
     this.running = true;
     try {
@@ -97,7 +101,7 @@ class FolderWatcher {
           await this.refresh(target, false);
         }
         this.pageToken = token;
-        return;
+        return true;
       }
       const { changes, newStartPageToken } = await this.drive.listChanges(this.pageToken);
       const affected = this.targets.filter((target) => {
@@ -108,9 +112,11 @@ class FolderWatcher {
         await this.refresh(target, true);
       }
       this.pageToken = newStartPageToken;
+      return true;
     } catch (error) {
       this.pageToken = void 0;
       this.log.warn(`Folder watch failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
     } finally {
       this.running = false;
     }
@@ -148,6 +154,7 @@ class FolderWatcher {
 0 && (module.exports = {
   DEFAULT_POLL_INTERVAL_MINUTES,
   FolderWatcher,
+  MAX_POLL_INTERVAL_MINUTES,
   MIN_POLL_INTERVAL_MINUTES,
   buildWatchTargets,
   pollIntervalMs,

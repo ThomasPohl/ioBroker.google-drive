@@ -5,13 +5,21 @@ import { COMMAND_REGISTRY } from './lib/commandRegistry';
 import { COMMANDS, HELP } from './lib/help';
 import { buildWatchTargets, FolderWatcher, pollIntervalMs, type WatchTarget } from './lib/folderWatcher';
 
+/** Waiting time before the first new connection attempt; it doubles with every failure up to the maximum */
+const RECONNECT_MIN_MS = 60_000;
+const RECONNECT_MAX_MS = 5 * 60_000;
+
 /**
  * The adapter class
  */
 class GoogleDrive extends utils.Adapter {
     private drive: DriveUtils;
     private watcher: FolderWatcher | undefined;
+    private watchTargets: WatchTarget[] = [];
     private pollTimer: ioBroker.Timeout | undefined;
+    private reconnectTimer: ioBroker.Timeout | undefined;
+    private googleConnected = false;
+    private checking = false;
     private unloaded = false;
 
     /**
@@ -49,31 +57,83 @@ class GoogleDrive extends utils.Adapter {
     private async onReady(): Promise<void> {
         this.drive = new DriveUtils(this.config, this.log, this.fileStorage());
         await this.setState('info.connection', false, true);
-        const targets = buildWatchTargets(this.config, this.log);
-        await this.syncWatchObjects(targets);
+        this.watchTargets = buildWatchTargets(this.config, this.log);
+        await this.syncWatchObjects(this.watchTargets);
 
         if (!this.config.privateKey || !this.config.serviceAccountEmail) {
             this.log.warn('Google-drive adapter not configured: service account email and private key are required');
             return;
         }
+        await this.connect();
+    }
+
+    /**
+     * Checks the credentials with Google and updates info.connection. On success the folder watch starts (once); on
+     * failure the check is repeated later.
+     *
+     * @param attempt number of failed attempts before this one
+     */
+    private async connect(attempt = 0): Promise<void> {
+        if (this.checking || this.reconnectTimer) {
+            return;
+        }
+        this.checking = true;
+        let failure: string | undefined;
         try {
             await this.drive.checkConnection();
-            await this.setState('info.connection', true, true);
+        } catch (error) {
+            failure = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.checking = false;
+        }
+        if (this.unloaded) {
+            return;
+        }
+        if (failure !== undefined) {
+            const delay = Math.min(RECONNECT_MIN_MS * 2 ** attempt, RECONNECT_MAX_MS);
+            // Only the first failure is an error in the log, otherwise a long outage would flood it.
+            this.log[attempt === 0 ? 'error' : 'debug'](failure);
+            this.log.debug(`Next connection attempt in ${delay / 1000} seconds`);
+            this.reconnectTimer = this.setTimeout(() => {
+                this.reconnectTimer = undefined;
+                this.runInBackground(this.connect(attempt + 1));
+            }, delay);
+            await this.setConnected(false);
+            return;
+        }
+        await this.setConnected(true);
+        await this.startWatching();
+    }
+
+    /**
+     * Writes info.connection when it changed.
+     *
+     * @param connected true when Google accepted the credentials
+     */
+    private async setConnected(connected: boolean): Promise<void> {
+        if (this.googleConnected === connected) {
+            return;
+        }
+        this.googleConnected = connected;
+        await this.setState('info.connection', connected, true);
+        if (connected) {
             this.log.info(
                 `Connected to Google Drive as ${this.config.serviceAccountEmail}${this.config.readOnly ? ' (read only)' : ''}`,
             );
-        } catch (error: any) {
-            this.log.error(error.message);
+        }
+    }
+
+    /** Starts the folder watch unless it already runs or no folder is watched. */
+    private async startWatching(): Promise<void> {
+        if (this.watcher || this.watchTargets.length === 0) {
             return;
         }
-        if (targets.length > 0) {
-            this.watcher = new FolderWatcher(this.drive, this.log, targets, (id, value) =>
-                this.setState(id, value, true),
-            );
-            const interval = pollIntervalMs(this.config.pollInterval);
-            this.log.info(`Watching ${targets.length} folder(s) every ${interval / 60_000} minute(s)`);
-            await this.pollFolders(interval);
-        }
+        this.watcher = new FolderWatcher(this.drive, this.log, this.watchTargets, (id, value) =>
+            this.setState(id, value, true),
+        );
+        const interval = pollIntervalMs(this.config.pollInterval);
+        this.log.info(`Watching ${this.watchTargets.length} folder(s) every ${interval / 60_000} minute(s)`);
+        await this.pollFolders(interval);
     }
 
     /**
@@ -82,16 +142,29 @@ class GoogleDrive extends utils.Adapter {
      * @param interval poll interval in milliseconds
      */
     private async pollFolders(interval: number): Promise<void> {
-        await this.watcher?.poll();
+        const ok = await this.watcher?.poll();
         if (this.unloaded) {
             return;
         }
-        this.pollTimer = this.setTimeout(() => void this.pollFolders(interval), interval);
+        this.pollTimer = this.setTimeout(() => this.runInBackground(this.pollFolders(interval)), interval);
+        if (ok === false) {
+            // The cause can be a single folder or the whole connection; only the latter changes info.connection.
+            await this.connect();
+        }
+    }
+
+    /**
+     * Logs the error of a promise nobody waits for.
+     *
+     * @param promise the running operation
+     */
+    private runInBackground(promise: Promise<void>): void {
+        promise.catch(error => this.log.error(error instanceof Error ? error.message : String(error)));
     }
 
     /**
      * Creates the channel and states folders.<key>.* for every watched folder and deletes those of folders that are
-     * no longer watched.
+     * no longer watched. States with custom settings (e.g. history) are kept, because the settings would be lost.
      *
      * @param targets watched folders
      */
@@ -140,12 +213,21 @@ class GoogleDrive extends utils.Adapter {
         }
         const keep = new Set(targets.map(t => `${this.namespace}.folders.${t.key}`));
         const objects = await this.getAdapterObjectsAsync();
-        for (const id of Object.keys(objects)) {
-            if (!id.startsWith(`${this.namespace}.folders.`)) {
-                continue;
-            }
-            const channel = id.split('.').slice(0, 4).join('.');
-            if (!keep.has(channel)) {
+        const channelOf = (id: string): string => id.split('.').slice(0, 4).join('.');
+        const obsolete = Object.keys(objects).filter(
+            id => id.startsWith(`${this.namespace}.folders.`) && !keep.has(channelOf(id)),
+        );
+        const withCustom = obsolete.filter(id => {
+            const custom = (objects[id]?.common as ioBroker.StateCommon | undefined)?.custom;
+            return !!custom && Object.keys(custom).length > 0;
+        });
+        const keepChannels = new Set(withCustom.map(channelOf));
+        for (const id of obsolete) {
+            if (withCustom.includes(id)) {
+                this.log.warn(
+                    `${id} is no longer updated, but was not deleted because it has custom settings (e.g. history)`,
+                );
+            } else if (!keepChannels.has(id)) {
                 await this.delObjectAsync(id);
             }
         }
@@ -162,6 +244,10 @@ class GoogleDrive extends utils.Adapter {
             if (this.pollTimer) {
                 this.clearTimeout(this.pollTimer);
                 this.pollTimer = undefined;
+            }
+            if (this.reconnectTimer) {
+                this.clearTimeout(this.reconnectTimer);
+                this.reconnectTimer = undefined;
             }
             callback();
         } catch (e) {
@@ -188,18 +274,20 @@ class GoogleDrive extends utils.Adapter {
             }
             return;
         }
-        if (!obj.command || !(obj.command in COMMAND_REGISTRY)) {
-            this.log.warn(`unknown command: ${obj.command}`);
-            return;
-        }
-        const command = obj.command as keyof typeof COMMAND_REGISTRY;
-        const entry = COMMAND_REGISTRY[command];
-        this.log.debug(entry.logMessage);
         const reply = (response: any): void => {
             if (obj.callback) {
                 this.sendTo(obj.from, obj.command, response, obj.callback);
             }
         };
+        // hasOwn, not "in": names such as "constructor" are inherited by every object
+        if (!obj.command || !Object.hasOwn(COMMAND_REGISTRY, obj.command)) {
+            this.log.warn(`unknown command: ${obj.command}`);
+            reply({ error: `Unknown command: ${obj.command}` });
+            return;
+        }
+        const command = obj.command as keyof typeof COMMAND_REGISTRY;
+        const entry = COMMAND_REGISTRY[command];
+        this.log.debug(entry.logMessage);
         if (entry.write && this.config.readOnly) {
             this.log.warn(`Command ${command} rejected: the instance is set to read only`);
             reply({ error: `${command} is not allowed: the instance is set to read only` });
@@ -212,6 +300,10 @@ class GoogleDrive extends utils.Adapter {
             .catch((error: Error) => {
                 this.log.error(`Cannot ${obj.command}: ${error}`);
                 reply({ error: error.message });
+                if (this.googleConnected) {
+                    // Find out whether only this command failed or the connection is gone.
+                    this.runInBackground(this.connect());
+                }
             });
     }
 }

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { TRANSFER_TIMEOUT_MS } from '../../src/lib/googleClient';
 import {
     DriveUtils,
     parseIoBrokerPath,
@@ -197,7 +198,10 @@ describe('DriveUtils', () => {
                 alt: 'media',
                 supportsAllDrives: true,
             });
-            expect(driveStub.files.get.secondCall.args[1]).to.deep.equal({ responseType: 'stream' });
+            expect(driveStub.files.get.secondCall.args[1]).to.deep.equal({
+                responseType: 'stream',
+                timeout: TRANSFER_TIMEOUT_MS,
+            });
         });
 
         it('creates missing directories for a file target', async () => {

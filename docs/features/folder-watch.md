@@ -6,7 +6,7 @@ scanner that saves into a Drive folder).
 ## Settings
 
 - In the **Folders** table, tick **Watch** for every folder to watch.
-- **Poll interval (minutes)**: how often the adapter asks Google for changes. Default 5, minimum 1.
+- **Poll interval (minutes)**: how often the adapter asks Google for changes. Default 5, minimum 1, maximum 1440.
 
 Watching only reads, so it also works when the instance is set to read only and with folders in a personal My Drive.
 
@@ -14,7 +14,9 @@ Watching only reads, so it also works when the instance is set to read only and 
 
 For each watched folder the adapter creates a channel `google-drive.0.folders.<key>`. The key is the alias, or the
 folder ID when the folder has no alias; characters other than letters, digits, `_` and `-` become `_`. Channels of
-folders that are no longer watched are deleted at start.
+folders that are no longer watched are deleted at start; states with custom settings (e.g. history) are kept with a
+warning in the log, because the settings would be lost. Keys must differ in more than upper and lower case; otherwise
+only the first folder is watched.
 
 | State | Type | Content |
 |-------|------|---------|

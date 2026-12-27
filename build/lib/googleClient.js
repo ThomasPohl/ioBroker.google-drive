@@ -19,13 +19,17 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var googleClient_exports = {};
 __export(googleClient_exports, {
   GoogleClient: () => GoogleClient,
+  REQUEST_TIMEOUT_MS: () => REQUEST_TIMEOUT_MS,
   SCOPE_DRIVE: () => SCOPE_DRIVE,
-  SCOPE_DRIVE_READONLY: () => SCOPE_DRIVE_READONLY
+  SCOPE_DRIVE_READONLY: () => SCOPE_DRIVE_READONLY,
+  TRANSFER_TIMEOUT_MS: () => TRANSFER_TIMEOUT_MS
 });
 module.exports = __toCommonJS(googleClient_exports);
-var import_googleapis = require("googleapis");
+var import_drive = require("@googleapis/drive");
 const SCOPE_DRIVE = "https://www.googleapis.com/auth/drive";
 const SCOPE_DRIVE_READONLY = "https://www.googleapis.com/auth/drive.readonly";
+const REQUEST_TIMEOUT_MS = 3e4;
+const TRANSFER_TIMEOUT_MS = 60 * 6e4;
 class GoogleClient {
   /**
    * @param config adapter configuration with service account and read-only flag
@@ -42,16 +46,18 @@ class GoogleClient {
   /** Returns the Drive v3 client; it is created on first use. */
   getDriveClient() {
     if (!this.driveClient) {
-      const auth = new import_googleapis.google.auth.GoogleAuth({
+      const auth = new import_drive.auth.GoogleAuth({
         credentials: {
           client_email: this.config.serviceAccountEmail,
           private_key: this.formatPrivateKey(this.config.privateKey)
         },
         // drive.file would only cover files this adapter created itself, not folders shared with the
         // service account, so the adapter uses drive (or drive.readonly).
-        scopes: [this.getScope()]
+        scopes: [this.getScope()],
+        // also covers the token request
+        clientOptions: { transporterOptions: { timeout: REQUEST_TIMEOUT_MS } }
       });
-      this.driveClient = import_googleapis.google.drive({ version: "v3", auth });
+      this.driveClient = (0, import_drive.drive)({ version: "v3", auth, timeout: REQUEST_TIMEOUT_MS });
     }
     return this.driveClient;
   }
@@ -70,7 +76,9 @@ class GoogleClient {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   GoogleClient,
+  REQUEST_TIMEOUT_MS,
   SCOPE_DRIVE,
-  SCOPE_DRIVE_READONLY
+  SCOPE_DRIVE_READONLY,
+  TRANSFER_TIMEOUT_MS
 });
 //# sourceMappingURL=googleClient.js.map

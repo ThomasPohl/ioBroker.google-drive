@@ -63,7 +63,7 @@ Write commands (change Google Drive; rejected when the instance is set to read o
 - trash {fileId}: moves a file or folder to the trash (Google deletes it for good after 30 days; it can be restored in
   Google Drive until then). Answers the file object with trashed: true.
 
-States (google-drive.0.*): info.connection (true when Google accepted the credentials at start). For every folder
+States (google-drive.0.*): info.connection (true when Google accepts the credentials). For every folder
 with "watch" in the settings (key = alias, or the folder ID without alias; characters other than letters, digits, _
 and - become _), polled every pollInterval minutes (default 5):
 - folders.<key>.fileCount: number of direct children (files and folders, not trashed).
