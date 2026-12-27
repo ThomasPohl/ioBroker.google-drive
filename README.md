@@ -152,6 +152,7 @@ lines.
 ### **WORK IN PROGRESS**
 * (Thomas Pohl) Unknown commands are answered with `{ error }`; command names such as `constructor` no longer crash the instance
 * (Thomas Pohl) Requests to Google have a timeout
+* (Thomas Pohl) Replaced `googleapis` with the much smaller `@googleapis/drive`
 * (Thomas Pohl) The adapter reconnects on its own, and `info.connection` follows the real connection
 * (Thomas Pohl) States of folders that are no longer watched are kept when they have custom settings (e.g. history)
 * (Thomas Pohl) Aliases of watched folders that differ only in upper and lower case are rejected; the poll interval is limited to 1440 minutes

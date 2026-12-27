@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
-import { google } from 'googleapis';
+import * as google from '@googleapis/drive';
 import { GoogleClient, REQUEST_TIMEOUT_MS, SCOPE_DRIVE, SCOPE_DRIVE_READONLY } from '../../src/lib/googleClient';
 
 describe('GoogleClient', () => {

@@ -1,10 +1,9 @@
-import { google } from 'googleapis';
-import type { drive_v3 } from 'googleapis';
+import { auth as googleAuth, drive as createDrive, type drive_v3 } from '@googleapis/drive';
 
 export const SCOPE_DRIVE = 'https://www.googleapis.com/auth/drive';
 export const SCOPE_DRIVE_READONLY = 'https://www.googleapis.com/auth/drive.readonly';
 
-/** Timeout of a request to Google in milliseconds; googleapis itself has none */
+/** Timeout of a request to Google in milliseconds; the Google client itself has none */
 export const REQUEST_TIMEOUT_MS = 30_000;
 /** Timeout of requests that transfer file content; it covers the whole transfer, so it is much longer */
 export const TRANSFER_TIMEOUT_MS = 60 * 60_000;
@@ -28,7 +27,7 @@ export class GoogleClient {
     /** Returns the Drive v3 client; it is created on first use. */
     public getDriveClient(): drive_v3.Drive {
         if (!this.driveClient) {
-            const auth = new google.auth.GoogleAuth({
+            const auth = new googleAuth.GoogleAuth({
                 credentials: {
                     client_email: this.config.serviceAccountEmail,
                     private_key: this.formatPrivateKey(this.config.privateKey),
@@ -39,7 +38,7 @@ export class GoogleClient {
                 // also covers the token request
                 clientOptions: { transporterOptions: { timeout: REQUEST_TIMEOUT_MS } },
             });
-            this.driveClient = google.drive({ version: 'v3', auth, timeout: REQUEST_TIMEOUT_MS });
+            this.driveClient = createDrive({ version: 'v3', auth, timeout: REQUEST_TIMEOUT_MS });
         }
         return this.driveClient;
     }

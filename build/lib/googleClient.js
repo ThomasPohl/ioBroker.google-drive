@@ -25,7 +25,7 @@ __export(googleClient_exports, {
   TRANSFER_TIMEOUT_MS: () => TRANSFER_TIMEOUT_MS
 });
 module.exports = __toCommonJS(googleClient_exports);
-var import_googleapis = require("googleapis");
+var import_drive = require("@googleapis/drive");
 const SCOPE_DRIVE = "https://www.googleapis.com/auth/drive";
 const SCOPE_DRIVE_READONLY = "https://www.googleapis.com/auth/drive.readonly";
 const REQUEST_TIMEOUT_MS = 3e4;
@@ -46,7 +46,7 @@ class GoogleClient {
   /** Returns the Drive v3 client; it is created on first use. */
   getDriveClient() {
     if (!this.driveClient) {
-      const auth = new import_googleapis.google.auth.GoogleAuth({
+      const auth = new import_drive.auth.GoogleAuth({
         credentials: {
           client_email: this.config.serviceAccountEmail,
           private_key: this.formatPrivateKey(this.config.privateKey)
@@ -57,7 +57,7 @@ class GoogleClient {
         // also covers the token request
         clientOptions: { transporterOptions: { timeout: REQUEST_TIMEOUT_MS } }
       });
-      this.driveClient = import_googleapis.google.drive({ version: "v3", auth, timeout: REQUEST_TIMEOUT_MS });
+      this.driveClient = (0, import_drive.drive)({ version: "v3", auth, timeout: REQUEST_TIMEOUT_MS });
     }
     return this.driveClient;
   }
